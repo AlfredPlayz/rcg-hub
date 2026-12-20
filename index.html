@@ -129,9 +129,18 @@ body.dragging{cursor:grabbing;user-select:none}
 .hand{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;--tw:104px}
 
 /* tour */
-#tour{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:30;width:min(560px,calc(100vw - 16px));max-height:60vh;overflow-y:auto;background:#10161d;border:1px solid var(--acc);border-radius:14px;padding:16px 18px;box-shadow:0 18px 60px #000}
-#tour h2{font-size:21px;margin:2px 0 6px}#tour .bar{margin-top:12px}
-.spot{outline:3px solid var(--cyan);outline-offset:4px;border-radius:8px}
+#shade{position:fixed;z-index:42;pointer-events:none;border-radius:12px;border:3px solid var(--cyan);box-shadow:0 0 0 200vmax #000000c4,0 0 26px 4px var(--acc);transition:left .18s,top .18s,width .18s,height .18s}
+#shade.nudge{animation:nudge .3s}@keyframes nudge{50%{scale:1.04}}
+#tip{position:fixed;z-index:44;width:max-content;max-width:min(330px,calc(100vw - 16px));background:#f1f5f8;color:#0b1016;border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px #000}
+#tip p{font-size:18px;font-weight:600;line-height:1.35}#tip .bar{margin-top:10px;gap:6px}
+#tip button{background:#dde6ec;border-color:#b9c7d1;color:#0b1016;padding:6px 12px}#tip button.pri{background:#0b1016;color:#fff;border-color:#0b1016}
+.dots{display:flex;gap:5px;margin-right:auto;padding-right:10px}.dots i{width:7px;height:7px;border-radius:50%;background:#b3c1cb}.dots i.on{background:#f33}
+.arr{position:absolute;width:44px;height:44px;fill:#f33;stroke:#fff;stroke-width:2;stroke-linejoin:round;animation:bob .7s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px)}}
+.below .arr{top:-46px;left:calc(var(--ax) - 22px)}.above .arr{bottom:-46px;left:calc(var(--ax) - 22px);rotate:180deg}
+.left .arr{right:-46px;top:calc(var(--ay) - 22px);rotate:90deg}.right .arr{left:-46px;top:calc(var(--ay) - 22px);rotate:-90deg}.in .arr{display:none}
+button.how{border-color:var(--acc);color:var(--cyan)}
+@media(prefers-reduced-motion:reduce){.arr,#shade.nudge{animation:none}}
 
 /* analysis */
 .ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:14px;align-items:start}
@@ -212,7 +221,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
   <section id="v-start">
     <div id="savedbox" hidden><h2 style="font-size:28px">Your tier lists</h2><div class="saved" id="saved"></div></div>
     <div class="bar"><h2 style="font-size:32px;margin-right:auto">Pick a template to rank</h2>
-      <label class="bar small"><input type="checkbox" id="skip" checked> Leave out reskins that play the same</label></div>
+      <label class="bar small"><input type="checkbox" id="skip" checked> Leave out reskins that play the same</label><button class="how" data-tour="start">How this works</button></div>
     <p class="mute" id="loadmsg">Loading cards…</p>
     <div id="tpls"></div>
   </section>
@@ -245,7 +254,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
     <div class="work dw">
       <div class="pool dpool">
         <div class="hd">
-          <div class="bar"><h2 id="dph" style="margin-right:auto">Cards</h2><label class="bar small" id="ownbox"><input type="checkbox" id="down"> Only cards I own</label></div>
+          <div class="bar"><h2 id="dph" style="margin-right:auto">Cards</h2><label class="bar small" id="ownbox"><input type="checkbox" id="down"> Only cards I own</label><button class="how" data-tour="deck">How this works</button></div>
           <input type="search" id="dq" placeholder="Search name or effect" aria-label="Search cards">
           <div class="f4"><select id="dt" aria-label="Type"></select><select id="dc" aria-label="Class"></select><select id="dm" aria-label="Cost"></select>
             <select id="ds" aria-label="Sort by"><option value="cost">Sort by cost</option><option value="fit">Best for this deck</option><option value="rate">Highest rated</option><option value="atk">Sort by ATK</option><option value="hp">Sort by HP</option><option value="name">Sort by name</option></select></div>
@@ -258,14 +267,14 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
   </section>
 
   <section id="v-analysis" hidden>
-    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Analysis</h2><select id="ac" aria-label="Class"></select><a class="btn pri" href="#map">Connections map</a></div>
+    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Analysis</h2><button class="how" data-tour="analysis">How this works</button><select id="ac" aria-label="Class"></select><a class="btn pri" href="#map">Connections map</a></div>
     <div id="abody"></div>
   </section>
 
   <section id="v-map" hidden>
     <div class="bar" style="margin-bottom:10px"><a class="btn" href="#analysis">Back to analysis</a><h2 style="font-size:24px;margin-right:auto">Connections map</h2>
       <input type="search" id="mq" list="mqs" placeholder="Find a card" aria-label="Find a card"><datalist id="mqs"></datalist>
-      <select id="mc" aria-label="Class"></select><label class="bar small"><input type="checkbox" id="mh" checked> Show classes</label></div>
+      <select id="mc" aria-label="Class"></select><label class="bar small"><input type="checkbox" id="mh" checked> Show classes</label><button class="how" data-tour="map">How this works</button></div>
     <div id="mapbox"><canvas id="map" tabindex="0" role="img" aria-label="Map of cards joined to the cards they mention and the classes they belong to"></canvas><div id="mapinfo" class="small"></div></div>
     <p class="mute small" style="margin-top:10px">Bright lines join cards that name each other in their effects, and faint lines join a card to its class. Drag to move, scroll or pinch to zoom. Click a dot to zoom in on its links, click empty space to go back, and right-click a card to read it.</p>
   </section>
@@ -273,7 +282,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
   <section id="v-view" hidden></section>
 
   <section id="v-public" hidden>
-    <h2 style="font-size:32px">Public</h2>
+    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Public</h2><button class="how" data-tour="public">How this works</button></div>
     <h3 class="ph">AI Analysis</h3><p class="mute">Claude ranked these from each card's written effect and stats, using standard Hearthstone rules. They aren't based on match results.</p><div class="saved" id="picks"></div>
     <h3 class="ph">From players</h3><p class="mute">Open a tier list or deck, press Share, then Submit to Public.</p><div id="comm"></div>
   </section>
@@ -282,15 +291,16 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="hov" aria-hidden="true" hidden></div>
 <div id="pop" role="dialog" aria-label="Card details" hidden></div>
 <dialog id="dlg"></dialog>
-<div id="tour" role="dialog" aria-label="Tour" hidden></div>
+<div id="shade" hidden></div>
+<div id="tip" role="dialog" aria-label="Tour" hidden></div>
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=6"></script>
-<script src="deck.js?v=6"></script>
-<script src="analysis.js?v=6"></script>
-<script src="public.js?v=6"></script>
-<script src="help.js?v=6"></script>
+<script src="app.js?v=7"></script>
+<script src="deck.js?v=7"></script>
+<script src="analysis.js?v=7"></script>
+<script src="public.js?v=7"></script>
+<script src="help.js?v=7"></script>
 <script>boot()</script>
 </body>
 </html>

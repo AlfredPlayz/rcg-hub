@@ -4,7 +4,8 @@ const TYPE = {h: 'Champion', b: 'Battle Soul', u: 'Unit', s: 'Spell', e: 'Equip'
 const PLURAL = {h: 'Champions', b: 'Battle Souls', u: 'Units', s: 'Spells', e: 'Equips'};
 const COLORS = ['#ff7f7f', '#ffbf7f', '#ffdf80', '#bfff7f', '#7fe0a0', '#7fd4ff', '#9fa8ff', '#e09fff', '#ff9fd0', '#c9ccd8'];
 const DEF = [['S', 0], ['A', 1], ['B', 2], ['C', 3], ['D', 5], ['F', 9]];
-const ls = {get(k, d) {try {return JSON.parse(localStorage.getItem('rcgtl.' + k)) ?? d} catch {return d}}, set(k, v) {try {localStorage.setItem('rcgtl.' + k, JSON.stringify(v)); return true} catch {return false}}};
+let practice = false;       // true during a tour: nothing the player does is saved
+const ls = {get(k, d) {try {return JSON.parse(localStorage.getItem('rcgtl.' + k)) ?? d} catch {return d}}, set(k, v) {if (practice && ['lists', 'cur', 'decks', 'deck'].includes(k)) return true; try {localStorage.setItem('rcgtl.' + k, JSON.stringify(v)); return true} catch {return false}}};
 let PICKS = {}, META = null, CHANGES = [], BUILT = '', BY = {}, SHORT = {}, CARDS = [], KW = {}, KWRE, ROWS = [], TPL = [];
 let L = null, lists = {}, hist = [], sel = new Set(), hov = null, drag = null, justDragged = 0;
 let view = {sort: 'cost', dir: 1, names: true, size: 92, ...ls.get('view', {})};
@@ -303,7 +304,7 @@ $('v-rate').addEventListener('click', e => {
 
 // ---------- dialogs ----------
 const dlg = $('dlg');
-function dialog(html, wide) {document.body.append($('hov'), $('pop')); dlg.className = wide ? 'wide' : ''; dlg.innerHTML = html; if (!dlg.open) dlg.showModal()}
+function dialog(html, wide) {document.body.append($('hov'), $('pop'), $('shade'), $('tip')); dlg.className = wide ? 'wide' : ''; dlg.innerHTML = html; if (!dlg.open) dlg.showModal()}
 dlg.addEventListener('click', e => {if (e.target === dlg || e.target.closest('[data-close]')) dlg.close()});
 function editTier(k) {
   const t = L.tiers[k];
