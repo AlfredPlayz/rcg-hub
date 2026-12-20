@@ -391,8 +391,8 @@ $('v-start').addEventListener('click', e => {
 addEventListener('hashchange', route);
 
 async function load() {
-  const d = await fetch('cards.json').then(r => {if (!r.ok) throw Error('HTTP ' + r.status); return r.json()});
-  const side = (f, d) => fetch(f).then(r => r.ok ? r.json() : d).catch(() => d);
+  const d = await fetch('cards.json', {cache: 'no-cache'}).then(r => {if (!r.ok) throw Error('HTTP ' + r.status); return r.json()});
+  const side = (f, d) => fetch(f, {cache: 'no-cache'}).then(r => r.ok ? r.json() : d).catch(() => d);
   [PICKS, META, CHANGES] = await Promise.all([side('picks.json', {}), side('meta.json', null), side('changes.json', [])]);
   BUILT = d.built; ROWS = d.rows; for (const c of d.cards) {BY[c.i] = c; SHORT[short(c.i)] = c.i}
   CARDS = d.cards.filter(c => !c.hid && c.s); KW = d.kw;
