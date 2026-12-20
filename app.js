@@ -21,7 +21,7 @@ const art = c => {
   return `<div class="art" style="background-image:url(cards${s}.webp);background-size:1000% ${r * 100}%;background-position:${j % 10 / 9 * 100}% ${r > 1 ? Math.floor(j / 10) / (r - 1) * 100 : 0}%"></div>`;
 };
 const hasCost = c => c.c != null && c.t !== 'h' && c.t !== 'b';
-const RAR = [[0, 'Exclusive', '#2f8fff'], [20, 'Common', '#ffffff'], [60, 'Rare', '#15ff00'], [80, 'Epic', '#a45cff'], [90, 'Legendary', '#ff7300'], [99, 'Mythical', '#ff3333'], [1e9, 'Token', '#9a9a9a']];   // same cut-offs as Dulst
+const RAR = [[0, 'Exclusive', '#1f6bff'], [20, 'Common', '#ffffff'], [60, 'Rare', '#15ff00'], [80, 'Epic', '#a45cff'], [90, 'Legendary', '#ff7300'], [99, 'Mythical', '#ff3333'], [1e9, 'Token', '#9a9a9a']];   // same cut-offs as Dulst
 const rar = c => RAR.find(x => (c.r ?? 0) <= x[0]);
 const statLine = c => [TYPE[c.t], hasCost(c) && c.c + ' mana', c.a != null && 'ueh'.includes(c.t) && c.a + ' ATK', c.h != null && 'uh'.includes(c.t) && c.h + ' HP'].filter(Boolean).join(', ');
 const tile = (c, extra = '') => `<div class="t${sel.has(c.i) ? ' sel' : ''}" data-i="${c.i}" style="--rc:${rar(c)[2]}" tabindex="0" role="button" aria-pressed="${sel.has(c.i)}" aria-label="${esc(c.n)}">${art(c)}${hasCost(c) ? `<span class="mn">${c.c}</span>` : ''}<span class="nm${hasCost(c) ? '' : ' z'}">${esc(c.n)}</span>${extra}</div>`;
