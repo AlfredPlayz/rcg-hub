@@ -239,13 +239,46 @@ function readImport(s) {       // returns {decks: [...]} or {owned: {...}}
   for (const line of s.split('\n')) {const m = /^\s*(\d+)\s*x?\s+(.+?)\s*$/i.exec(line), c = m && by.get(m[2].toLowerCase()); if (c) cards[c.i] = +m[1]}
   const d = normDeck({n: 'Imported deck', cards}); return {decks: sum(listOf(d.cards)) ? [d] : []};
 }
+async function readDulst(name, hub) {       // a bookmark button: runs on dulst.com, so it can't use anything else from this site
+  if (!/(^|\.)dulst\.com$/.test(location.hostname)) return alert('Click this while you are on dulst.com');
+  const me = name || (/^anon$/i.test(window.user || 'anon') ? prompt('Your Dulst username') : window.user); if (!me) return;
+  try {
+    const get = async p => {const r = await fetch('/api/dulst/52013748/' + p + '/' + encodeURIComponent(me)); if (!r.ok) throw Error('Dulst answered ' + r.status); return r.json()};
+    const [d, l] = await Promise.all([get('deck'), get('cardlibrary')]), own = Object.entries((l && l.cards) || {}).map(([i, n]) => [i, Math.min(n, 4)]);
+    if (!own.length && !(d && d.length)) return alert('No cards or decks found for ' + me + '. Check the spelling, and that your cards are not private.');
+    const data = {u: me, o: own, d: (Array.isArray(d) ? d : []).map(x => ({i: String(x.nid), n: x.title, c: x.cards}))};
+    location.href = hub + '#i=' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  } catch (e) {alert('That did not work: ' + e.message)}
+}
+const syncLink = () => 'javascript:' + encodeURIComponent(`void (${readDulst})(${JSON.stringify(ls.get('user', ''))}, ${JSON.stringify(site())})`);
+const cardKey = cards => Object.entries(cards).sort().join();
+function syncDialog(raw) {       // ask first, because anyone could send a link like this
+  let x; try {x = JSON.parse(decodeURIComponent(escape(atob(raw))))} catch {return toast("That didn't come through. Try the sync button again.")}
+  const own = {}; for (const e of Array.isArray(x?.o) ? x.o : []) if (Array.isArray(e) && BY[e[0]] && !BY[e[0]].hid && +e[1] > 0) own[e[0]] = +e[1];
+  const ds = (Array.isArray(x?.d) ? x.d : []).filter(d => /^\d{4,20}$/.test(d?.i)).map(d => normDeck({id: 'du' + d.i, n: d.n, cards: d.c})).filter(d => d && sum(listOf(d.cards))), n = Object.keys(own).length;
+  dialog(`<h2>Sync from Dulst</h2><p>Found <b>${n} cards</b> and <b>${ds.length} deck${ds.length === 1 ? '' : 's'}</b> for <b>${esc(String(x?.u || 'someone').slice(0, 40))}</b>.</p><p class="mute small" style="margin-top:8px">This replaces the list of cards you own. Decks you've changed here are kept as they are.</p><div class="bar"><button class="pri" id="sg">Import</button><button data-close>Cancel</button></div>`);
+  $('sg').onclick = () => {
+    const last = ls.get('dsync', {}), first = !Object.keys(coll).length; let add = 0, kept = 0;       // last: each deck as it was at the last sync
+    for (const d of ds) {
+      const k = cardKey(d.cards), here = decks[d.id], was = last[d.id]; last[d.id] = k;
+      if (!here) {if (was !== k) {decks[d.id] = d; add++}}       // deleted here and unchanged on Dulst: stays deleted
+      else if (cardKey(here.cards) === was) {if (was !== k) add++; here.cards = d.cards; here.n = d.n} else if (cardKey(here.cards) !== k) {kept++; last[d.id] = was}
+    }
+    if (n) {coll = own; ls.set('coll', coll); if (first) {dopt.own = true; ls.set('dopt', dopt)}}
+    ls.set('user', String(x.u || '').slice(0, 40)); ls.set('decks', decks); ls.set('dsync', last); dlg.close(); D = decks[D.id] || D; dhist = []; deckDraw(); myDecks();
+    toast(`${add} deck${add === 1 ? '' : 's'} added or updated${kept ? `, ${kept} kept with your changes` : ''}`);
+  };
+}
 function importDialog() {
-  dialog(`<h2>Import from Dulst</h2><label class="fld">1. Your Dulst username<input type="text" id="iu" autocomplete="off" spellcheck="false"></label>
-    <p style="margin-top:12px">2. Open one of these, then select everything on the page and copy it.</p><div class="bar" style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" data-l="deck/">My decks</a><a class="btn" target="_blank" rel="noopener" data-l="cardlibrary/">Cards I own</a></div>
-    <label class="fld">3. Paste it here<textarea id="it" spellcheck="false"></textarea></label><p class="mute small">A deck link from this site or a list like "3x Card name" works here too.</p><div class="bar"><button class="pri" id="ig">Import</button><button data-close>Cancel</button></div>`);
+  dialog(`<h2>Import from Dulst</h2><label class="fld">1. Your Dulst username<input type="text" id="iu" maxlength="40" autocomplete="off" spellcheck="false"></label>
+    <p style="margin-top:14px">2. Drag this button up to your bookmarks bar. You only do this once.</p><div class="bar" style="margin-top:6px"><a class="btn pri" id="ib" draggable="true">Sync RCG</a><span class="mute small">Can't see the bar? Press ${/Mac/.test(navigator.platform) ? 'Cmd' : 'Ctrl'} + Shift + B</span></div>
+    <p style="margin-top:14px">3. <a href="https://dulst.com/randomcg" target="_blank" rel="noopener" style="color:var(--acc)">Open Dulst</a> and click <b>Sync RCG</b> in your bookmarks. It brings you back here with your decks and the cards you own.</p><p class="mute small" style="margin-top:6px">Click it again any time to update. It only reads, and never changes your Dulst account.</p>
+    <details style="margin-top:14px"><summary style="cursor:pointer">On a phone, or have a deck link or card list?</summary><p style="margin-top:8px">Open one of these, select everything on the page and copy it.</p><div class="bar" style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" data-l="deck/">My decks</a><a class="btn" target="_blank" rel="noopener" data-l="cardlibrary/">Cards I own</a></div>
+    <label class="fld">Paste it here<textarea id="it" spellcheck="false"></textarea></label><p class="mute small">A deck link from this site or a list like "3x Card name" works here too.</p><div class="bar"><button class="pri" id="ig">Import</button></div></details><div class="bar"><button data-close>Done</button></div>`);
   $('iu').value = ls.get('user', '');
-  const links = () => {const u = $('iu').value.trim(); for (const a of dlg.querySelectorAll('[data-l]')) u ? a.href = DULST + a.dataset.l + encodeURIComponent(u) : a.removeAttribute('href')};
-  links(); $('iu').oninput = () => {links(); ls.set('user', $('iu').value.trim())};
+  const links = () => {const u = $('iu').value.trim(); ls.set('user', u); $('ib').href = syncLink(); for (const a of dlg.querySelectorAll('[data-l]')) u ? a.href = DULST + a.dataset.l + encodeURIComponent(u) : a.removeAttribute('href')};
+  links(); $('iu').oninput = links;
+  $('ib').onclick = e => {e.preventDefault(); $('ib').nextElementSibling.textContent = 'Drag it to your bookmarks bar, then click it on Dulst'};
   for (const a of dlg.querySelectorAll('[data-l]')) a.onclick = () => {if (!a.href) {$('iu').focus(); toast('Type your Dulst username first')}};
   $('ig').onclick = () => {
     const r = readImport($('it').value.trim());

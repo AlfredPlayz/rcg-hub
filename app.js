@@ -87,6 +87,7 @@ const go = v => {if (location.hash === '#' + v) route(); else location.hash = v}
 const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', analysis: 'analysis', map: 'analysis', public: 'public', view: 'public'};   // view: its tab
 function route() {
   let v = location.hash.slice(1);
+  if (v.startsWith('i=')) {history.replaceState(null, '', '#deck'); route(); return syncDialog(v.slice(2))}
   const isLink = /^[td]=/.test(v), shared = isLink && readCode(v);
   if (isLink && !shared) {history.replaceState(null, '', '#public'); toast("That link didn't work. Check that you copied all of it.")}
   if (isLink) v = shared ? 'view' : 'public'; else if (!VIEWS[v] || v === 'view') v = L ? 'list' : 'start'; if (['list', 'rate'].includes(v) && !L) v = 'start';
@@ -403,6 +404,6 @@ async function load() {
   for (const k of Object.keys(n).filter(k => n[k] >= 8 && k !== 'Variant').sort((a, b) => n[b] - n[a])) TPL.push({id: 'c:' + k, n: k, cards: CARDS.filter(c => c.cl?.includes(k))});
   for (const [id, l] of Object.entries(ls.get('lists', {}))) {const v = norm(l); if (v) lists[v.id] = v}
   L = lists[ls.get('cur', '')] || null; if (L) {lists[L.id] = L; filters(); store()}
-  $('loadmsg').remove(); loadDecks(); route();
+  $('loadmsg').remove(); loadDecks(); route(); tourHello();
 }
 const boot = () => load().catch(e => {$('loadmsg').textContent = `Couldn't load the cards (${e.message}). Reload the page to try again.`});

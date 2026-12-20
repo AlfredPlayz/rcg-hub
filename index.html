@@ -128,6 +128,11 @@ body.dragging{cursor:grabbing;user-select:none}
 .fld{display:block;margin-top:12px}.fld select,.fld input[type=text]{width:100%;margin-top:4px}
 .hand{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;--tw:104px}
 
+/* tour */
+#tour{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:30;width:min(560px,calc(100vw - 16px));max-height:60vh;overflow-y:auto;background:#10161d;border:1px solid var(--acc);border-radius:14px;padding:16px 18px;box-shadow:0 18px 60px #000}
+#tour h2{font-size:21px;margin:2px 0 6px}#tour .bar{margin-top:12px}
+.spot{outline:3px solid var(--cyan);outline-offset:4px;border-radius:8px}
+
 /* analysis */
 .ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:14px;align-items:start}
 .ag .stats{margin:0}.ag .wide{grid-column:1/-1}
@@ -139,7 +144,7 @@ body.dragging{cursor:grabbing;user-select:none}
 #mapbox{position:relative;height:calc(100vh - 230px);min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#07090c}
 #map{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #mapinfo{position:absolute;left:12px;bottom:12px;background:#0b1016f2;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:min(420px,calc(100% - 24px));max-height:45%;overflow-y:auto}#mapinfo:empty{display:none}
-@media(max-width:600px){header nav{margin:0;width:100%;justify-content:space-between}header a{padding:10px 7px;font-size:15px}}
+@media(max-width:600px){header nav{margin:0;width:100%;justify-content:space-between;order:3}#help{margin-left:auto}header a{padding:10px 7px;font-size:15px}}
 @media(max-width:900px){.dw{--tw:96px}.dpool{height:56vh}.deck{max-height:none}.dpool .hd{max-height:none}.f4{grid-template-columns:1fr 1fr}}
 
 /* stats */
@@ -202,7 +207,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 </style>
 </head>
 <body>
-<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#analysis">Analysis</a><a href="#public">Public</a></nav></div></header>
+<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#analysis">Analysis</a><a href="#public">Public</a></nav><button id="help">Help</button></div></header>
 <main>
   <section id="v-start">
     <div id="savedbox" hidden><h2 style="font-size:28px">Your tier lists</h2><div class="saved" id="saved"></div></div>
@@ -277,13 +282,15 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="hov" aria-hidden="true" hidden></div>
 <div id="pop" role="dialog" aria-label="Card details" hidden></div>
 <dialog id="dlg"></dialog>
+<div id="tour" role="dialog" aria-label="Tour" hidden></div>
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=5"></script>
-<script src="deck.js?v=5"></script>
-<script src="analysis.js?v=5"></script>
-<script src="public.js?v=5"></script>
+<script src="app.js?v=6"></script>
+<script src="deck.js?v=6"></script>
+<script src="analysis.js?v=6"></script>
+<script src="public.js?v=6"></script>
+<script src="help.js?v=6"></script>
 <script>boot()</script>
 </body>
 </html>
