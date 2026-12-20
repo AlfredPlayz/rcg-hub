@@ -117,7 +117,7 @@ function readCode(s) {       // a link, or text holding one. Returns {list} or {
     return l && {list: l, ...about};
   } catch {return null}
 }
-const ISSUES = 'AlfredPlayz/rcg-tier-list';
+const ISSUES = 'AlfredPlayz/rcg-hub';
 function shareDialog(what, name, code) {       // code(locked) makes the link
   dialog(`<h2>Share this ${what}</h2><input type="text" readonly id="su" aria-label="Share link" style="width:100%">
     <label class="bar" style="margin-top:12px"><input type="checkbox" id="sl" checked> Let people make their own copy</label><p class="mute small" id="sn" style="margin-top:4px"></p>
