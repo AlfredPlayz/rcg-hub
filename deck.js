@@ -214,13 +214,14 @@ function testHand(p, k = 4) {
 const deckText = () => deckSort(listOf(D.cards)).map(x => `${x.n}x ${x.c.n}`).join('\n');
 function deckMore() {
   const n = sum(listOf(D.cards)), off = n ? '' : 'disabled';
-  dialog(`<h2>More</h2><div class="bar"><button class="pri" data-m="share" ${off}>Share link</button><button data-m="text" ${off}>Copy as text</button><button data-m="import">Import from Dulst</button></div>
+  dialog(`<h2>More</h2><div class="bar"><button class="pri" data-m="share" ${off}>Share link</button><button data-m="text" ${off}>Copy as text</button></div>
+    <div class="bar"><button data-m="import">Import from Dulst</button><button data-m="export" ${off}>Export to Dulst</button></div>
     <div class="bar"><button data-m="hand" ${off}>Test hand</button><button data-m="why" ${off}>Why these cards?</button></div>
     <div class="bar"><button data-m="undo" ${dhist.length ? '' : 'disabled'}>Undo</button><button data-m="clear" ${off}>Empty the deck</button></div>${rateSel}<div class="bar"><button data-close>Done</button></div>`);
   $('w-r').value = dopt.rate; $('w-r').onchange = e => {setRate(e.target.value); deckDraw()};
   dlg.onclick = e => {
     const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return; dlg.close();
-    ({share: () => shareDialog('deck', D.n, deckCode(D)), text: () => copyText(deckText(), 'Deck list'), import: importDialog, hand: () => testHand(), undo: deckUndo, clear: () => {deckEdit(() => {D.cards = {}}); toast('Deck emptied. Undo brings it back.')},
+    ({share: () => shareDialog('deck', D.n, deckCode(D)), text: () => copyText(deckText(), 'Deck list'), import: importDialog, export: exportDialog, hand: () => testHand(), undo: deckUndo, clear: () => {deckEdit(() => {D.cards = {}}); toast('Deck emptied. Undo brings it back.')},
       why: () => {const l = deckSort(listOf(D.cards)); dialog(`<h2>Why these cards?</h2>${l.map(x => `<div class="idea" style="grid-template-columns:56px minmax(0,1fr)"><span data-hov="${x.c.i}">${art(x.c)}</span><span class="small"><b>${esc(x.c.n)}</b><br><span class="mute">${esc(why(x.c, l))}</span></span></div>`).join('')}<div class="bar"><button data-close>Close</button></div>`)}})[m]();
   };
 }
@@ -254,6 +255,34 @@ function importDialog() {
     dialog(`<h2>Pick a deck</h2>${r.decks.map((d, k) => `<div class="idea">${art(listOf(d.cards).find(x => x.c.t === 'h')?.c || listOf(d.cards)[0].c)}<span><b>${esc(d.n)}</b><br><span class="mute small">${sum(listOf(d.cards))}/${SIZE} cards</span></span><button class="pri" data-k="${k}">Import</button></div>`).join('')}<div class="bar"><button data-close>Cancel</button></div>`);
     dlg.onclick = e => {const d = r.decks[e.target.closest('[data-k]')?.dataset.k]; if (d) take(d)};
   };
+}
+
+// ---------- export: a script the player pastes into Dulst's own console, where they are logged in ----------
+async function sendToDulst(deck) {       // runs on dulst.com, so it can't use anything else from this site
+  if (!/(^|\.)dulst\.com$/.test(location.hostname)) return alert('Paste this in the console on dulst.com');
+  const me = window.user; if (!me || me.toLowerCase() === 'anon') return alert('Log in to Dulst first, then paste this again');
+  const url = '/api/dulst/52013748/deck/', send = async (method, id, body) => {
+    const r = await fetch(url + id, {method, credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) throw Error('Dulst answered ' + r.status); return r.json().catch(() => ({}));
+  };
+  let made;
+  try {       // the same two steps as Dulst's own page: make an empty deck, then save its cards
+    made = await send('POST', 'undefined', {title: deck.title, ntype: 'deck', gameID: '52013748', user: me});
+    if (!made.nid) throw Error('Dulst did not make a deck');
+    await send('PUT', made.nid, {...made, title: deck.title, cards: deck.cards});
+    const saved = (await (await fetch(url + encodeURIComponent(me))).json()).find(d => String(d.nid) === String(made.nid));
+    if (JSON.stringify(Object.entries(saved?.cards || {}).sort()) !== JSON.stringify(Object.entries(deck.cards).sort())) throw Error('the saved cards do not match');
+    alert('"' + deck.title + '" is now in your Dulst decks'); location.href = '/randomcg/' + encodeURIComponent(me) + '/decks/' + made.nid + '/deck';
+  } catch (e) {alert('That did not work: ' + e.message + (made?.nid ? '. Check your Dulst decks for a new one that is empty or incomplete.' : '. Nothing was added.'))}
+}
+const dulstScript = d => `(${sendToDulst})(${JSON.stringify({title: d.n.replace(/[<>&"'`]/g, '').trim() || 'New deck', cards: d.cards})})`;
+function exportDialog() {
+  const n = sum(listOf(D.cards)), mac = /Mac/.test(navigator.platform), short = listOf(D.cards).filter(x => Object.keys(coll).length && x.n > owned(x.c));
+  dialog(`<h2>Export to Dulst</h2><p class="mute">Adds this as a new deck in your Dulst account. Your other decks aren't changed. Needs a computer.</p>
+    ${n !== SIZE ? `<p style="margin-top:10px">This deck has ${n} of ${SIZE} cards.</p>` : ''}${short.length ? `<p style="margin-top:10px">You don't own enough of ${esc(short.slice(0, 4).map(x => x.c.n).join(', '))}${short.length > 4 ? ` and ${short.length - 4} more` : ''}. Dulst will leave those out.</p>` : ''}
+    <ol style="padding-left:22px;line-height:1.8"><li><button class="pri" id="xs">Copy script</button></li><li><a href="https://dulst.com/randomcg" target="_blank" rel="noopener" style="color:var(--acc)">Open Dulst</a> and log in</li><li>Press <b>${mac ? 'Cmd + Option + J' : 'Ctrl + Shift + J'}</b> to open the console</li><li>Paste, then press Enter. If Chrome stops you, type <b>allow pasting</b> first.</li></ol>
+    <p class="mute small">Only paste scripts from places you trust, because a script can act as you on that site. This one only adds this deck.</p><div class="bar"><button data-close>Done</button></div>`);
+  const text = dulstScript(D); $('xs').onclick = () => {$('xs').textContent = 'Script copied'; copyText(text, 'Script')};
 }
 
 // ---------- controls ----------
