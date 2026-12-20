@@ -1,0 +1,23 @@
+name: Update cards from Dulst
+on:
+  schedule: [{cron: '17 9 * * *'}]
+  workflow_dispatch:
+permissions: {contents: write, pages: write}
+concurrency: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pillow && python tools/build.py
+      - run: |
+          git add -A
+          git diff --cached --quiet && echo "No card changes" && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Update cards from Dulst" && git pull -q --rebase && git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env: {GH_TOKEN: '${{ github.token }}'}
