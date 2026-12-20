@@ -6,17 +6,17 @@
 <title>RCG Tier List</title>
 <meta name="claude:search" content="A tier list maker for Random Card Game on Dulst, like TierMaker but with every card's real effects. Start from a template, drag cards into tiers or use quick rate, right-click a card to read its effects and related cards, sort by cost, attack, health, class or name, see tier stats, and save the list or export it as a PNG. Dark, moody card-game look with glowing card frames.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#07090c;--panel:#10161de8;--panel2:#1c2732;--ink:#f1f5f8;--mute:#a0afbc;--line:#2d3b48;--acc:#63cbe8;--cyan:#b5f0ff;--bad:#ff6b6b;--tw:92px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:var(--bg)}
-body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;color:var(--ink);font:16px/1.5 Oxanium,system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:
 radial-gradient(60vw 50vh at 12% 0,#5a0d1455,transparent 70%),radial-gradient(70vw 60vh at 95% 100%,#1d4a6266,transparent 70%),
 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104'%3E%3Cpath d='M0 0h120M0 52h120M0 0l60 104L120 0M0 104L60 0l60 104' fill='none' stroke='%23ffffff' stroke-opacity='.045'/%3E%3C/svg%3E"),var(--bg)}
-h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1,h2,h3{font-family:Oxanium,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
 p{margin:0}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px 14px;min-height:44px}
@@ -51,21 +51,21 @@ main{max-width:1500px;margin:0 auto;padding:16px}
 
 /* editor */
 .tools{margin-bottom:12px}
-#lname{flex:1 1 220px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;background:none;border-color:transparent;padding-left:4px}
+#lname{flex:1 1 220px;font-family:Oxanium,system-ui,sans-serif;font-weight:600;font-size:22px;background:none;border-color:transparent;padding-left:4px}
 #lname:hover,#lname:focus{border-color:var(--line);background:var(--panel)}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .tier{display:grid;grid-template-columns:104px minmax(0,1fr);border:1px solid var(--line);background:var(--panel);margin-bottom:6px;border-radius:10px;overflow:hidden}
-.tier .lab{border:0;border-radius:0;color:#12131a;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:30px;line-height:1.1;padding:6px;overflow-wrap:anywhere;height:100%}
-.tier .lab small{display:block;font:500 13px Barlow,sans-serif;margin-top:4px}
+.tier .lab{border:0;border-radius:0;color:#12131a;font-family:Oxanium,system-ui,sans-serif;font-weight:700;font-size:30px;line-height:1.1;padding:6px;overflow-wrap:anywhere;height:100%}
+.tier .lab small{display:block;font:500 13px Oxanium,sans-serif;margin-top:4px}
 .zone{display:flex;flex-wrap:wrap;gap:5px;padding:6px;align-content:flex-start;min-height:calc(var(--tw)*1.24 + 12px)}
 .zone.over{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .picking .tier .zone{cursor:copy}
 .t{position:relative;width:var(--tw);flex:none;cursor:grab;border-radius:7px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .art{aspect-ratio:200/248;border-radius:7px;background-color:#0a0d12;background-repeat:no-repeat;width:100%;color:#fff;font-size:13px;display:grid;place-items:center;text-align:center}
-.t .nm{position:absolute;inset:0 0 auto;background:linear-gradient(#1f2d3bf2,#0f1820e6);border-top:1px solid #8fa9bd88;border-bottom:1px solid #8fa9bd66;color:#fff;font:600 14px/1.25 "Barlow Condensed","Arial Narrow",sans-serif;padding:2px 5px 2px 28px;border-radius:7px 7px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.t .nm{position:absolute;inset:0 0 auto;background:linear-gradient(#1f2d3bf2,#0f1820e6);border-top:1px solid #8fa9bd88;border-bottom:1px solid #8fa9bd66;color:#fff;font:600 13px/1.35 Oxanium,system-ui,sans-serif;letter-spacing:-.04em;padding:2px 4px 2px 26px;border-radius:7px 7px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .t .nm.z{padding-left:5px}
 .t .art{border-bottom:3px solid var(--rc)}
-.mn{position:absolute;z-index:1;display:grid;place-items:center;color:#fff;font:700 15px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 2px #000}
+.mn{position:absolute;z-index:1;display:grid;place-items:center;color:#fff;font:700 14px/1 Oxanium,system-ui,sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 2px #000}
 .mn::before{content:"";position:absolute;z-index:-1;inset:15%;rotate:45deg;background:linear-gradient(135deg,#d5f6ff,#4db4d4 45%,#1f7796);border:1px solid #e6fbff;box-shadow:0 1px 4px #000}
 .t .mn{left:-3px;top:-3px;width:29px;height:29px}
 .t:hover{outline:2px solid var(--rc);box-shadow:0 0 18px color-mix(in srgb,var(--rc) 70%,transparent);z-index:3}
@@ -86,7 +86,7 @@ body.dragging{cursor:grabbing;user-select:none}
 #pool{overflow-y:auto;flex:1;overscroll-behavior:contain}
 @media(max-width:900px){
  .work{grid-template-columns:minmax(0,1fr)}
- .pool{bottom:0;top:auto;height:44vh;z-index:5;border-radius:12px 12px 0 0;box-shadow:0 -8px 24px #0005}
+ .pool{background:#10161d;bottom:0;top:auto;height:44vh;z-index:5;border-radius:12px 12px 0 0;box-shadow:0 -8px 24px #0005}
  .pool .hd{padding:8px;gap:6px;max-height:50%;overflow-y:auto}.tier{grid-template-columns:72px minmax(0,1fr)}.tier .lab{font-size:20px}
 }
 #selbar{position:fixed;left:50%;bottom:16px;translate:-50% 0;background:#0b1016;color:#fff;border:1px solid var(--acc);border-radius:12px;padding:8px;z-index:20;box-shadow:0 10px 30px #0008;width:max-content;max-width:calc(100vw - 16px);justify-content:center}
@@ -103,18 +103,18 @@ body.dragging{cursor:grabbing;user-select:none}
 @media(max-width:600px){.cr{grid-template-columns:90px minmax(0,1fr) 96px}}
 
 /* card details */
-.dc{position:relative;width:300px;min-height:424px;flex:none;border-radius:12px;background:#050608;display:flex;flex-direction:column;color:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif;border:2px solid color-mix(in srgb,var(--rc) 65%,#000);box-shadow:0 0 26px color-mix(in srgb,var(--rc) 38%,transparent),0 14px 36px #000c}
+.dc{position:relative;width:300px;min-height:424px;flex:none;border-radius:12px;background:#050608;display:flex;flex-direction:column;color:#fff;font-family:Oxanium,system-ui,sans-serif;border:2px solid color-mix(in srgb,var(--rc) 65%,#000);box-shadow:0 0 26px color-mix(in srgb,var(--rc) 38%,transparent),0 14px 36px #000c}
 .dc .big{position:absolute;inset:0 0 auto;aspect-ratio:300/372;border-radius:10px 10px 0 0;background-repeat:no-repeat;mask-image:linear-gradient(#000 60%,transparent)}
 .dc>*{position:relative}
-.dc h2{margin-top:10px;padding:6px 14px 6px 58px;text-align:right;font-size:23px;overflow-wrap:anywhere;background:linear-gradient(90deg,#16222ecc,#1f2d3bf2);border-block:1px solid #8fa9bd99;text-shadow:0 1px 3px #000}
-.dc .mn{position:absolute;left:-16px;top:-14px;width:72px;height:72px;font-size:36px}
-.dc .ty{align-self:flex-end;margin:6px 10px;background:#000a;border-radius:99px;padding:2px 12px;font-weight:700;font-size:17px}
-.dc .cl{margin-top:auto;padding:96px 14px 4px;text-align:center;font-weight:700;font-size:16px;line-height:1.15;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000,0 1px 2px #000}
-.dc .tx{white-space:pre-line;text-align:center;font-weight:500;font-size:18px;line-height:1.25;padding:10px 16px;background:linear-gradient(90deg,#0c131acc,#1b2a37f2 22%,#1b2a37f2 78%,#0c131acc);border-block:1px solid #8fa9bd77;text-shadow:0 1px 2px #000}
-.dc .tx.long{font-size:16px}.dc .tx b{font-weight:700}
+.dc h2{margin-top:10px;padding:6px 14px 6px 58px;text-align:right;font-size:20px;overflow-wrap:anywhere;background:linear-gradient(90deg,#16222ecc,#1f2d3bf2);border-block:1px solid #8fa9bd99;text-shadow:0 1px 3px #000}
+.dc .mn{position:absolute;left:-16px;top:-14px;width:72px;height:72px;font-size:30px}
+.dc .ty{align-self:flex-end;margin:6px 10px;background:#000a;border-radius:99px;padding:2px 12px;font-weight:700;font-size:15px}
+.dc .cl{margin-top:auto;padding:96px 14px 4px;text-align:center;font-weight:700;font-size:14px;line-height:1.2;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000,0 1px 2px #000}
+.dc .tx{white-space:pre-line;text-align:center;font-weight:500;font-size:15px;line-height:1.35;padding:10px 14px;background:linear-gradient(90deg,#0c131acc,#1b2a37f2 22%,#1b2a37f2 78%,#0c131acc);border-block:1px solid #8fa9bd77;text-shadow:0 1px 2px #000}
+.dc .tx.long{font-size:14px}.dc .tx b{font-weight:700}
 .dc .ft{height:56px;display:grid;place-items:center;font-weight:700;font-size:16px;color:var(--rc)}
 .dc .ft span{border-top:1px solid #8fa9bd99;border-radius:50%/100% 100% 0 0;padding:10px 26px 4px}
-.dc .st{position:absolute;bottom:-12px;width:62px;height:62px;border-radius:50%;background:#07090c;display:grid;place-items:center;font-weight:700;font-size:32px;border:4px solid}
+.dc .st{position:absolute;bottom:-12px;width:62px;height:62px;border-radius:50%;background:#07090c;display:grid;place-items:center;font-weight:700;font-size:27px;border:4px solid}
 .dc .atk{left:-12px;border-color:#f01818}.dc .hp{right:-12px;border-color:#17e617}
 .face{display:flex;gap:26px;align-items:flex-start}
 .side{flex:1;max-width:310px;display:grid;gap:12px}
@@ -548,20 +548,20 @@ async function png() {
   const W = 1400, LW = 140, CW = 108, CH = 134, G = 6, P = 24, per = Math.floor((W - P * 2 - LW - G) / (CW + G)), top = 96;
   const hs = L.tiers.map(t => Math.max(1, Math.ceil(t.cards.length / per)) * (CH + G) + G), H = top + hs.reduce((a, b) => a + b + 6, 0) + 44, k = Math.min(2, Math.sqrt(16e6 / (W * H)));
   const im = {}; await Promise.all([...new Set(L.tiers.flatMap(t => t.cards.map(i => BY[i].s[0])))].map(async s => im[s] = await sheet(s)));
-  await Promise.all([document.fonts.load('700 40px "Barlow Condensed"'), document.fonts.load('600 15px "Barlow Condensed"'), document.fonts.load('500 14px Barlow')]).catch(() => {});
+  await Promise.all([document.fonts.load('700 40px Oxanium'), document.fonts.load('600 15px Oxanium'), document.fonts.load('500 14px Oxanium')]).catch(() => {});
   const cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k); const g = cv.getContext('2d'); g.scale(k, k); g.imageSmoothingQuality = 'high';
   g.fillStyle = '#07090c'; g.fillRect(0, 0, W, H); g.fillStyle = '#0b1016'; g.fillRect(0, 0, W, 76); g.fillStyle = '#ff3333'; g.fillRect(0, 76, W, 4);
-  g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '700 40px "Barlow Condensed","Arial Narrow",sans-serif'; g.fillText(fit(g, L.n, W - P * 2), P, 40);
+  g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '700 40px Oxanium,system-ui,sans-serif'; g.fillText(fit(g, L.n, W - P * 2), P, 40);
   let y = top;
   L.tiers.forEach((t, n) => {
     const h = hs[n]; g.fillStyle = '#10161d'; g.fillRect(P, y, W - P * 2, h); g.fillStyle = t.c; g.fillRect(P, y, LW, h);
-    g.fillStyle = '#12131a'; g.textAlign = 'center'; g.font = `700 ${t.n.length > 3 ? 26 : 46}px "Barlow Condensed","Arial Narrow",sans-serif`; const ln = wrap(g, t.n, LW - 14), lh = t.n.length > 3 ? 30 : 50; ln.forEach((s, j) => g.fillText(s, P + LW / 2, y + h / 2 + (j - (ln.length - 1) / 2) * lh));
+    g.fillStyle = '#12131a'; g.textAlign = 'center'; g.font = `700 ${t.n.length > 3 ? 26 : 46}px Oxanium,system-ui,sans-serif`; const ln = wrap(g, t.n, LW - 14), lh = t.n.length > 3 ? 30 : 50; ln.forEach((s, j) => g.fillText(s, P + LW / 2, y + h / 2 + (j - (ln.length - 1) / 2) * lh));
     t.cards.forEach((i, j) => {
       const c = BY[i], [s, q] = c.s, x = P + LW + G + j % per * (CW + G), cy = y + G + Math.floor(j / per) * (CH + G); g.drawImage(im[s], q % 10 * 200, Math.floor(q / 10) * 248, 200, 248, x, cy, CW, CH); g.fillStyle = rar(c)[2]; g.fillRect(x, cy + CH - 3, CW, 3);
-      if (view.names) {g.fillStyle = '#16222eeb'; g.fillRect(x, cy, CW, 22); g.fillStyle = '#fff'; g.font = '600 15px "Barlow Condensed",sans-serif'; g.textAlign = 'right'; g.fillText(fit(g, c.n, CW - 10), x + CW - 5, cy + 12); g.textAlign = 'center'}
+      if (view.names) {g.fillStyle = '#16222eeb'; g.fillRect(x, cy, CW, 22); g.fillStyle = '#fff'; g.font = '600 13px Oxanium,sans-serif'; g.textAlign = 'right'; g.fillText(fit(g, c.n, CW - 10), x + CW - 5, cy + 12); g.textAlign = 'center'}
     }); g.textAlign = 'left'; y += h + 6;
   });
-  g.fillStyle = '#9aa0b8'; g.font = '500 16px Barlow,sans-serif'; g.fillText('Random Card Game tier list', P, H - 22);
+  g.fillStyle = '#9aa0b8'; g.font = '500 16px Oxanium,sans-serif'; g.fillText('Random Card Game tier list', P, H - 22);
   return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(Error('The image was too big')), 'image/png'));
 }
 $('png').onclick = async () => {
