@@ -84,15 +84,16 @@ function open(l) {L = l; lists[l.id] = l; hist = []; sel.clear(); Object.assign(
 
 // ---------- views ----------
 const go = v => {if (location.hash === '#' + v) route(); else location.hash = v};
-const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', analysis: 'analysis', map: 'analysis', public: 'public'};   // view: its tab
+const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', analysis: 'analysis', map: 'analysis', public: 'public', view: 'public'};   // view: its tab
 function route() {
   let v = location.hash.slice(1);
-  if (/^[td]=/.test(v)) return openShared(v);
-  if (!VIEWS[v]) v = L ? 'list' : 'start'; if (['list', 'rate'].includes(v) && !L) v = 'start';
+  const isLink = /^[td]=/.test(v), shared = isLink && readCode(v);
+  if (isLink && !shared) {history.replaceState(null, '', '#public'); toast("That link didn't work. Check that you copied all of it.")}
+  if (isLink) v = shared ? 'view' : 'public'; else if (!VIEWS[v] || v === 'view') v = L ? 'list' : 'start'; if (['list', 'rate'].includes(v) && !L) v = 'start';
   for (const k of Object.keys(VIEWS)) $('v-' + k).hidden = k !== v;
   for (const a of document.querySelectorAll('header a')) a.toggleAttribute('aria-current', a.hash === '#' + VIEWS[v]);
   closePop(); sel.clear(); selbar(); hov = null;
-  ({start, list: render, rate: rateStart, deck: deckView, analysis: analysisView, map: mapView, public: publicView})[v]();
+  ({start, list: render, rate: rateStart, deck: deckView, analysis: analysisView, map: mapView, public: publicView, view: () => viewShared(shared)})[v]();
 }
 
 // ---------- share links: 4 characters per card, everything inside the link itself ----------
@@ -102,30 +103,28 @@ const pack = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(
 const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
 const site = () => location.origin + location.pathname;
 const chunks = (s, n) => s.match(RegExp(`.{${n}}`, 'g')) || [];
-const listCode = l => 't=' + [...l.tiers.map(t => t.cards), l.out].map(a => a.map(short).join('')).join('.') + '.' + pack({n: l.n, tpl: l.tpl, skip: l.skip, t: l.tiers.map(t => [t.n, t.c])});
-const deckCode = d => 'd=' + Object.entries(d.cards).map(([i, n]) => short(i) + n).join('') + '.' + pack({n: d.n});
-function readCode(s) {       // a link, or text holding one. Returns {list} or {deck}, or null
+const listCode = (l, locked) => 't=' + [...l.tiers.map(t => t.cards), l.out].map(a => a.map(short).join('')).join('.') + '.' + pack({n: l.n, tpl: l.tpl, skip: l.skip, t: l.tiers.map(t => [t.n, t.c]), x: locked ? 1 : undefined});
+const deckCode = (d, locked) => 'd=' + Object.entries(d.cards).map(([i, n]) => short(i) + n).join('') + '.' + pack({n: d.n, x: locked ? 1 : undefined});       // x: the owner turned copying off
+function readCode(s) {       // a link, or text holding one. Returns {list} or {deck} with its code and whether it is locked, or null
   const m = /(?:^|[#\s"(<])([td])=([\w.-]+)/.exec(s || ''); if (!m) return null;
   try {
-    const p = m[2].split('.'), o = unpack(p.pop()), id = 's' + [...m[2]].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0) >>> 0, 7).toString(36).padStart(7, '0');
-    if (m[1] === 'd') {const d = normDeck({id, n: o.n, u: Date.now(), cards: Object.fromEntries(chunks(p[0], 5).map(x => [SHORT[x.slice(0, 4)], +x[4]]))}); return d && {deck: d}}
+    const p = m[2].split('.'), o = unpack(p.pop()), about = {code: m[1] + '=' + m[2], locked: !!o.x}, id = 's' + [...m[2]].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0) >>> 0, 7).toString(36).padStart(7, '0');
+    if (m[1] === 'd') {const d = normDeck({id, n: o.n, u: Date.now(), cards: Object.fromEntries(chunks(p[0], 5).map(x => [SHORT[x.slice(0, 4)], +x[4]]))}); return d && {deck: d, ...about}}
     const ids = p.map(x => chunks(x, 4).map(k => SHORT[k])), l = norm({id, n: o.n, tpl: o.tpl, skip: o.skip, out: ids[o.t.length], tiers: o.t.map(([n, c], k) => ({n, c, cards: ids[k]}))});
-    return l && {list: l};
+    return l && {list: l, ...about};
   } catch {return null}
 }
-function openShared(v) {       // the id comes from the link, so opening it twice doesn't make two copies
-  const r = readCode(v); history.replaceState(null, '', location.pathname);
-  if (r?.list) {open(lists[r.list.id] || r.list); toast('Saved a copy to your tier lists')}
-  else if (r?.deck) {openDeck(decks[r.deck.id] || r.deck); toast('Saved a copy to your decks')}
-  else {toast("That link didn't work. Check that you copied all of it."); route()}
-}
 const ISSUES = 'AlfredPlayz/rcg-tier-list';
-function shareDialog(what, name, code) {
-  const url = site() + '#' + code;
-  dialog(`<h2>Share this ${what}</h2><p class="mute">Anyone who opens the link gets their own copy. Your own ${what} stays as it is.</p><input type="text" readonly id="su" aria-label="Share link" style="width:100%;margin-top:10px">
+function shareDialog(what, name, code) {       // code(locked) makes the link
+  dialog(`<h2>Share this ${what}</h2><input type="text" readonly id="su" aria-label="Share link" style="width:100%">
+    <label class="bar" style="margin-top:12px"><input type="checkbox" id="sl" checked> Let people make their own copy</label><p class="mute small" id="sn" style="margin-top:4px"></p>
     <div class="bar"><button class="pri" id="sc">Copy link</button><a class="btn" target="_blank" rel="noopener" id="sp">Submit to Public</a><button data-close>Close</button></div><p class="mute small" style="margin-top:10px">Submitting opens GitHub and needs a free account there. Your GitHub name is shown next to it. It appears on the Public tab once it's approved.</p>`);
-  $('su').value = url; $('sc').onclick = () => copyText(url, 'Link');
-  $('sp').href = `https://github.com/${ISSUES}/issues/new?title=${encodeURIComponent((what === 'deck' ? 'Deck: ' : 'Tier list: ') + name)}&body=${encodeURIComponent(`Please add this to the Public tab.\n\n${url}`)}`;
+  const draw = () => {
+    const open = $('sl').checked, url = site() + '#' + code(!open); $('su').value = url;
+    $('sn').textContent = open ? `People can view it and make a copy to edit. Yours never changes.` : `People can only view it. This hides the copy button, but someone could still rebuild the ${what} by hand.`;
+    $('sp').href = `https://github.com/${ISSUES}/issues/new?title=${encodeURIComponent((what === 'deck' ? 'Deck: ' : 'Tier list: ') + name)}&body=${encodeURIComponent(`Please add this to the Public tab.\n\n${url}`)}`;
+  };
+  $('sl').onchange = draw; $('sc').onclick = () => copyText($('su').value, 'Link'); draw();
 }
 function start() {
   const all = Object.values(lists).sort((a, b) => b.u - a.u);
@@ -335,7 +334,7 @@ $('more').onclick = () => {
     if (m === 'back') edit(() => {L.out = []}); if (m === 'reset') {edit(() => {for (const t of L.tiers) t.cards = []}); toast('All cards unranked. Undo brings them back.')}
   };
 };
-$('share').onclick = () => shareDialog('tier list', L.n, listCode(L));
+$('share').onclick = () => shareDialog('tier list', L.n, x => listCode(L, x));
 
 // ---------- PNG ----------
 let shot = null; const sheets = {};
@@ -386,7 +385,7 @@ $('v-start').addEventListener('click', e => {
   if (d.open) open(lists[d.open]);
   if (d.dup) {const l = norm({...JSON.parse(JSON.stringify(lists[d.dup])), id: uid()}); l.n = (l.n + ' copy').slice(0, 60); l.u = Date.now(); lists[l.id] = l; store(); start()}
   if (d.del) {const gone = lists[d.del]; dialog(`<h2>Delete this tier list?</h2><p id="dn"></p><div class="bar"><button class="pri" id="dy">Delete</button><button data-close>Keep it</button></div>`); $('dn').textContent = `"${gone.n}" can't be brought back.`;
-    $('dy').onclick = () => {delete lists[gone.id]; if (L?.id === gone.id) L = null; $('navlist').hidden = !L; store(); dlg.close(); start()}}
+    $('dy').onclick = () => {delete lists[gone.id]; if (L?.id === gone.id) L = null; store(); dlg.close(); start()}}
 });
 addEventListener('hashchange', route);
 

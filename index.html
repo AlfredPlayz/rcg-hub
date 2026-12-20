@@ -97,6 +97,8 @@ body.dragging{cursor:grabbing;user-select:none}
 .btn.pri{background:var(--acc);color:#04141b;border-color:var(--acc);font-weight:700}
 .ph{font-size:24px;margin:24px 0 4px}
 
+#v-view .lab{display:grid;place-content:center;text-align:center}#v-view .t{cursor:pointer}
+
 /* deck builder */
 .dw{--tw:104px}
 .dpool{position:static;height:calc(100vh - 130px);min-height:460px}
@@ -263,6 +265,8 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
     <p class="mute small" style="margin-top:10px">Bright lines join cards that name each other in their effects, and faint lines join a card to its class. Drag to move, scroll or pinch to zoom. Click a card to light up its links, and right-click to read it.</p>
   </section>
 
+  <section id="v-view" hidden></section>
+
   <section id="v-public" hidden>
     <h2 style="font-size:32px">Public</h2>
     <h3 class="ph">AI Analysis</h3><p class="mute">Claude ranked these from each card's written effect and stats, using standard Hearthstone rules. They aren't based on match results.</p><div class="saved" id="picks"></div>
@@ -276,10 +280,10 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=3"></script>
-<script src="deck.js?v=3"></script>
-<script src="analysis.js?v=3"></script>
-<script src="public.js?v=3"></script>
+<script src="app.js?v=4"></script>
+<script src="deck.js?v=4"></script>
+<script src="analysis.js?v=4"></script>
+<script src="public.js?v=4"></script>
 <script>boot()</script>
 </body>
 </html>

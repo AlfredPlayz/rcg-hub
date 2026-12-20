@@ -221,14 +221,14 @@ function deckMore() {
   $('w-r').value = dopt.rate; $('w-r').onchange = e => {setRate(e.target.value); deckDraw()};
   dlg.onclick = e => {
     const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return; dlg.close();
-    ({share: () => shareDialog('deck', D.n, deckCode(D)), text: () => copyText(deckText(), 'Deck list'), import: importDialog, export: exportDialog, hand: () => testHand(), undo: deckUndo, clear: () => {deckEdit(() => {D.cards = {}}); toast('Deck emptied. Undo brings it back.')},
+    ({share: () => shareDialog('deck', D.n, x => deckCode(D, x)), text: () => copyText(deckText(), 'Deck list'), import: importDialog, export: exportDialog, hand: () => testHand(), undo: deckUndo, clear: () => {deckEdit(() => {D.cards = {}}); toast('Deck emptied. Undo brings it back.')},
       why: () => {const l = deckSort(listOf(D.cards)); dialog(`<h2>Why these cards?</h2>${l.map(x => `<div class="idea" style="grid-template-columns:56px minmax(0,1fr)"><span data-hov="${x.c.i}">${art(x.c)}</span><span class="small"><b>${esc(x.c.n)}</b><br><span class="mute">${esc(why(x.c, l))}</span></span></div>`).join('')}<div class="bar"><button data-close>Close</button></div>`)}})[m]();
   };
 }
 
 // ---------- import. Dulst blocks other sites from reading it, so the player copies the page across ----------
 function readImport(s) {       // returns {decks: [...]} or {owned: {...}}
-  const r = readCode(s); if (r?.deck) return {decks: [{...r.deck, id: uid()}]};
+  const r = readCode(s); if (r?.locked) return {decks: [], locked: true}; if (r?.deck) return {decks: [{...r.deck, id: uid()}]};
   let j; try {j = JSON.parse(s)} catch {}
   if (j) {
     const a = [j].flat().filter(d => d && d.cards && typeof d.cards === 'object');
@@ -250,6 +250,7 @@ function importDialog() {
   $('ig').onclick = () => {
     const r = readImport($('it').value.trim());
     if (r.owned) {coll = r.owned; ls.set('coll', coll); dopt.own = true; ls.set('dopt', dopt); dlg.close(); deckDraw(); return toast(`${Object.keys(coll).filter(i => BY[i].s).length} cards you own imported`)}
+    if (r.locked) return toast('The owner turned off copying for this deck');
     if (!r.decks.length) return toast('No deck found in that. Check that you copied the whole page.');
     const take = d => {dlg.close(); openDeck(d); toast(`${d.n} imported`)}; if (r.decks.length === 1) return take(r.decks[0]);
     dialog(`<h2>Pick a deck</h2>${r.decks.map((d, k) => `<div class="idea">${art(listOf(d.cards).find(x => x.c.t === 'h')?.c || listOf(d.cards)[0].c)}<span><b>${esc(d.n)}</b><br><span class="mute small">${sum(listOf(d.cards))}/${SIZE} cards</span></span><button class="pri" data-k="${k}">Import</button></div>`).join('')}<div class="bar"><button data-close>Cancel</button></div>`);
