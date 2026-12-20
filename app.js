@@ -304,7 +304,7 @@ $('v-rate').addEventListener('click', e => {
 
 // ---------- dialogs ----------
 const dlg = $('dlg');
-function dialog(html, wide) {document.body.append($('hov'), $('pop'), $('shade'), $('tip')); dlg.className = wide ? 'wide' : ''; dlg.innerHTML = html; if (!dlg.open) dlg.showModal()}
+function dialog(html, wide) {document.body.append($('hov'), $('pop'), $('shade'), $('tip')); dlg.onclick = null; dlg.className = wide ? 'wide' : ''; dlg.innerHTML = html; if (!dlg.open) dlg.showModal()}
 dlg.addEventListener('click', e => {if (e.target === dlg || e.target.closest('[data-close]')) dlg.close()});
 function editTier(k) {
   const t = L.tiers[k];
@@ -321,7 +321,8 @@ function editTier(k) {
     dlg.close();
   };
 }
-dlg.addEventListener('close', () => {dlg.onclick = null; if (shot) {URL.revokeObjectURL(shot); shot = null}});
+dlg.addEventListener('close', () => {if (dlg.open) return; dlg.onclick = null;       // this event comes late: another window may already be open
+  if (shot) {URL.revokeObjectURL(shot); shot = null}});
 async function copyText(s, what) {try {await navigator.clipboard.writeText(s); toast(what + ' copied')} catch {dialog(`<h2>${what}</h2><p class="mute">Select it all and copy.</p><textarea readonly id="ct"></textarea><div class="bar"><button data-close>Close</button></div>`); $('ct').value = s; $('ct').select()}}
 $('more').onclick = () => {
   dialog(`<h2>More</h2><label>Card size<br><select id="m-size"><option value="72">Small</option><option value="92">Medium</option><option value="124">Large</option></select></label>
@@ -394,7 +395,7 @@ addEventListener('hashchange', route);
 async function load() {
   const d = await fetch('cards.json', {cache: 'no-cache'}).then(r => {if (!r.ok) throw Error('HTTP ' + r.status); return r.json()});
   const side = (f, d) => fetch(f, {cache: 'no-cache'}).then(r => r.ok ? r.json() : d).catch(() => d);
-  [PICKS, META, CHANGES] = await Promise.all([side('picks.json', {}), side('meta.json', null), side('changes.json', [])]);
+  [PICKS, META, CHANGES, PACKS] = await Promise.all([side('picks.json', {}), side('meta.json', null), side('changes.json', []), side('packs.json', {packs: [], decks: []})]);
   BUILT = d.built; ROWS = d.rows; for (const c of d.cards) {BY[c.i] = c; SHORT[short(c.i)] = c.i}
   CARDS = d.cards.filter(c => !c.hid && c.s); KW = d.kw;
   const no = new Set(['source', 'reqsource', 'power', 'class', 'type', 'title', 'cost', 'health', 'atk', 'rarity', 'count', 'counter', 'name']), names = Object.entries(KW).filter(([k, v]) => v[1] && !no.has(k.toLowerCase())).map(x => x[1][0].replace(/[^\w -]/g, '')).sort((a, b) => b.length - a.length);

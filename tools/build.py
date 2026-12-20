@@ -1,6 +1,6 @@
-"""Refresh the site from Dulst: cards.json, art sheets, meta.json (cards in top players' decks), changes.json.
+"""Refresh the site from Dulst: cards.json, art sheets, meta.json (cards in top players' decks), packs.json, changes.json.
 Runs daily from .github/workflows/update.yml. By hand: pip install pillow && python3 tools/build.py"""
-import collections, concurrent.futures as cf, datetime, html, io, json, os, re, sys, time, urllib.request
+import collections, concurrent.futures as cf, datetime, difflib, html, io, json, os, re, sys, time, urllib.request
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 GAME, API = '52013748', 'https://dulst.com/api/dulst/52013748'
@@ -17,7 +17,7 @@ def get(url, tries=3):
             time.sleep(3 * (k + 1))
 
 raw = [c for c in json.loads(get(API + '/game')) if c.get('type') in TYPES]
-settings = json.loads(get(API + '/gameSettings'))['game']['properties']
+game = json.loads(get(API + '/gameSettings'))['game']; settings = game['properties']
 if len(raw) < 700: sys.exit(f'Only {len(raw)} cards came back, so nothing was changed')
 byname = {c['title'].strip().lower(): c for c in raw}
 
@@ -215,6 +215,17 @@ for k in KEYS: gl.setdefault(k, [label(k), ''])
 rows = [(max(s for s in slots if s // 100 == n) % 100) // 10 + 1 for n in range(max(slots) // 100 + 1)]     # picture rows in each cards*.webp
 new = {'built': today, 'rows': rows, 'kw': gl, 'cards': keep}
 if any(old.get(k) != new[k] for k in ('rows', 'kw', 'cards')): write('cards.json', new)
+
+# What each pack can give: themed packs have a card list, ready-made decks have exact contents
+try:
+    lists = {x['title']: x.get('cards') or {} for x in json.loads(get(API + '/limitedLists'))}; clean = lambda s: re.sub(r'\[.*?\]\s*', '', s).strip(' !'); ok = {r['i'] for r in keep if 'hid' not in r}
+    rewards = {clean(a['name']): a['cardReward'] for a in game['achievements'] if 'DeckPreset' in a['id'] or 'deckpreset' in a['id'] if a.get('cardReward')}; packs, ready = [], []
+    for p in game['marketPacks']:
+        n, ids = clean(p['name']), sorted(ok & set(lists.get(p.get('listLimitation'), {}))); twin = difflib.get_close_matches(n, rewards, 1, .9) if 'DECK' in p['name'] else []
+        if twin: ready.append({'n': n, 'p': int(p['price']), 'c': dict(collections.Counter(str(byname[c.lower()]['nid']) for c in rewards[twin[0]] if c.lower() in byname and str(byname[c.lower()]['nid']) in ok))})
+        elif ids: packs.append({'n': n, 'p': int(p['price']), 'k': int(p.get('count') or 5), 'c': ids})
+    if packs: write('packs.json', {'packs': packs, 'decks': ready})
+except Exception as e: print('Packs skipped:', e)
 
 # Cards in top players' public decks. Only totals are stored, never who plays what.
 use, decks, players = collections.Counter(), 0, 0

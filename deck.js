@@ -182,10 +182,10 @@ function deckDraw() {
     <div class="acts"><button class="pri" data-d="wizard">Deck wizard</button><button data-d="ideas" ${n ? '' : 'disabled'}>${n < SIZE ? 'Suggest cards' : 'Suggest swaps'}</button><button data-d="decks">My decks</button><button data-d="more">More</button></div>
     ${lastWiz?.id === D.id || n && n < SIZE ? `<div class="bar" style="margin-bottom:10px">${lastWiz?.id === D.id ? '<button data-d="reroll">Try another version</button>' : ''}${n && n < SIZE ? '<button data-d="fill">Fill the rest for me</button>' : ''}</div>` : ''}
     ${s ? `<div class="score"><b>${Math.round(s.total)}<small>out of 100</small></b><div>${bar('Cards', s.power)}${bar('Synergy', s.syn)}${bar('Curve', s.curve)}</div></div>` : ''}
-    <p class="small mute" style="margin-top:8px">${need ? need[0].toUpperCase() + need.slice(1) + '.' : `Ready to play. The curve looks like ${STYLE[s.style].n}.`}</p>
+    ${reportLine(n)}<p class="small mute" style="margin-top:8px">${need ? need[0].toUpperCase() + need.slice(1) + '.' : `Ready to play. The curve looks like ${STYLE[s.style].n}.`}</p>
     ${[...'hbuse'].map(t => {const g = l.filter(x => x.c.t === t); return g.length ? `<h3>${main(g[0].c) ? `${PLURAL[t]} (${sum(g)})` : TYPE[t]}</h3>${g.map(x => `<div class="dr" data-hov="${x.c.i}"><span class="co">${hasCost(x.c) ? x.c.c : ''}</span>${art(x.c)}<span class="nm2">${esc(x.c.n)}</span><b>${main(x.c) ? x.n : ''}</b><span class="pm"><button data-cut="${x.c.i}" aria-label="Remove one ${esc(x.c.n)}">−</button>${main(x.c) ? `<button data-plus="${x.c.i}" aria-label="Add one ${esc(x.c.n)}">+</button>` : ''}</span></div>`).join('')}` : ''}).join('')}
     ${n ? `<h3>Mana curve</h3>${curveBars(cv)}` : '<p class="mute" style="margin-top:14px">Click cards to add them, or let the wizard build a deck for you.</p>'}`;
-  $('dn2').value = D.n; $('deck').scrollTop = at;
+  $('dn2').value = D.n; $('deck').scrollTop = at; reportDraw();
 }
 function showIdeas() {
   const l = listOf(D.cards), r = ideas(), full = sum(l) >= SIZE;
@@ -330,5 +330,5 @@ $('deck').addEventListener('change', e => {if (e.target.id === 'dn2') {D.n = e.t
 $('deck').addEventListener('click', e => {
   const b = e.target.closest('button'), row = e.target.closest('.dr'); if (!b) return row && setTimeout(() => showPop(row.dataset.hov, e.clientX, e.clientY)); const d = b.dataset;
   if (d.cut) return cut(d.cut); if (d.plus) return addCard(BY[d.plus]);
-  ({wizard, ideas: showIdeas, decks: myDecks, more: deckMore, reroll: () => {const g = build(lastWiz.o); deckEdit(() => {D.cards = g.cards})}, fill: () => {const g = generate({keep: D.cards}); deckEdit(() => {D.cards = g.cards}); toast('Filled. Undo is under More.')}})[d.d]?.();
+  ({report: () => $('report').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}), wizard, ideas: showIdeas, decks: myDecks, more: deckMore, reroll: () => {const g = build(lastWiz.o); deckEdit(() => {D.cards = g.cards})}, fill: () => {const g = generate({keep: D.cards}); deckEdit(() => {D.cards = g.cards}); toast('Filled. Undo is under More.')}})[d.d]?.();
 });
