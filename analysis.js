@@ -87,28 +87,34 @@ function glide() {
   cam.x += (t.x - cam.x) * e; cam.y += (t.y - cam.y) * e; cam.k *= (t.k / cam.k) ** e;
   if (Math.hypot(t.x - cam.x, t.y - cam.y) * cam.k < .5 && Math.abs(t.k / cam.k - 1) < .004) fly = null;
 }
+async function mapArt(s) {       // unpacked in the background at half size, so zooming never waits for it
+  try {pics[s] = await createImageBitmap(await (await fetch(`cards${s}.webp`)).blob(), {resizeWidth: 1000, resizeQuality: 'medium'}); wake()} catch {}       // without it the map shows plain dots
+}
 function drawMap() {
   mraf = 0; if ($('v-map').hidden || !G) return;
   const r = cvs.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), g = cvs.getContext('2d'), W = Math.round(r.width * q), H = Math.round(r.height * q);
   if (cvs.width !== W || cvs.height !== H) {cvs.width = W; cvs.height = H}
-  if (heat > .03) step(); if (fly) glide();
+  const t0 = performance.now(); do if (heat > .03) step(); while (!grab && heat > .03 && performance.now() - t0 < 6);       // settle quickly instead of drifting for seconds
+  if (fly) glide();
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); const k = cam.k * q; g.setTransform(k, 0, 0, k, W / 2 - cam.x * k, H / 2 - cam.y * k);
   const f = over || pick, lit = v => !f || v === f || f.to.has(v);
-  for (const {a, b, w} of G.e) {const on = f && (a === f || b === f); g.globalAlpha = on ? .95 : f ? .05 : w ? .55 : .13; g.strokeStyle = on || w ? '#63cbe8' : '#a0afbc'; g.lineWidth = (on ? 2 : 1) / cam.k; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke()}
-  for (const v of G.n) {
+  const hw = r.width / cam.k / 2, hh = r.height / cam.k / 2, seen = v => Math.abs(v.x - cam.x) < hw + v.r && Math.abs(v.y - cam.y) < hh + v.r;
+  const lines = (want, alpha, color, px) => {g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = px / cam.k; g.beginPath(); for (const e of G.e) if (want(e)) {g.moveTo(e.a.x, e.a.y); g.lineTo(e.b.x, e.b.y)} g.stroke()};
+  const on = e => f && (e.a === f || e.b === f);
+  lines(e => !e.w && !on(e), f ? .05 : .13, '#a0afbc', 1); lines(e => e.w && !on(e), f ? .05 : .55, '#63cbe8', 1); if (f) lines(on, .95, '#63cbe8', 2);
+  for (const v of G.n) if (seen(v)) {
     g.globalAlpha = lit(v) ? 1 : .12; g.beginPath(); g.arc(v.x, v.y, v.r, 0, 7);
     if (v.hub) {g.fillStyle = '#ff4d4d'; g.fill(); continue}
     g.fillStyle = v.c.hid ? '#4b5966' : '#a9bac7'; g.fill();
     const [s, j] = v.c.s;
-    if (v.r * cam.k > 9 && v.x > cam.x - r.width / cam.k / 1.9 && v.x < cam.x + r.width / cam.k / 1.9) {       // close enough to show the card's art
-      if (!pics[s]) {pics[s] = new Image(); pics[s].onload = wake; pics[s].src = `cards${s}.webp`}
-      if (pics[s].complete && pics[s].naturalWidth) {g.save(); g.clip(); g.drawImage(pics[s], j % 10 * 200, Math.floor(j / 10) * 248 + 24, 200, 200, v.x - v.r, v.y - v.r, v.r * 2, v.r * 2); g.restore()}
+    if (v.r * cam.k > 9) {       // close enough to show the card's art
+      const p = pics[s]; if (p?.width) {g.save(); g.clip(); g.drawImage(p, j % 10 * 100, Math.floor(j / 10) * 124 + 12, 100, 100, v.x - v.r, v.y - v.r, v.r * 2, v.r * 2); g.restore()}
     }
     if (v === f || v.r * cam.k > 9) {g.strokeStyle = v === f ? '#fff' : rar(v.c)[2]; g.lineWidth = 1.5 / cam.k; g.stroke()}
   }
   g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
   const text = (v, t, px) => {g.font = `600 ${px / cam.k}px Oxanium,sans-serif`; g.lineWidth = 3.5 / cam.k; g.strokeStyle = '#07090c'; g.strokeText(t, v.x, v.y + v.r + 3 / cam.k); g.fillStyle = '#f1f5f8'; g.fillText(t, v.x, v.y + v.r + 3 / cam.k)};
-  for (const v of G.n) if (lit(v)) {g.globalAlpha = 1; if (v.hub) {if (f || v.d > 12 || cam.k > .6) text(v, v.hub, 13)} else if (f ? v === f || f.to.size < 40 || cam.k > 1 : cam.k > 1.5 || G.n.length < 60) text(v, v.c.n, 12)}
+  for (const v of G.n) if (lit(v) && seen(v)) {g.globalAlpha = 1; if (v.hub) {if (f || v.d > 12 || cam.k > .6) text(v, v.hub, 13)} else if (f ? v === f || f.to.size < 40 || cam.k > 1 : cam.k > 1.5 || G.n.length < 60) text(v, v.c.n, 12)}
   g.globalAlpha = 1; if (heat > .03 || fly) wake();
 }
 const wake = () => {mraf ||= requestAnimationFrame(drawMap)};
@@ -116,13 +122,14 @@ const nameOf = v => v.hub || v.c.n;
 function info() {
   const t = pick; if (!t) return $('mapinfo').innerHTML = '';
   const near = [...t.to].sort((a, b) => !!b.hub - !!a.hub || nameOf(a).localeCompare(nameOf(b)));
-  $('mapinfo').innerHTML = `<b>${esc(nameOf(t))}</b>${t.hub ? ' class' : ''}, linked to ${near.length}<br><span class="mute">${esc(near.slice(0, 30).map(nameOf).join(', '))}${near.length > 30 ? ` and ${near.length - 30} more` : ''}</span>`;
+  $('mapinfo').innerHTML = `<b>${esc(nameOf(t))}</b>${t.hub ? ' class' : ''}, linked to ${near.length}<br><span class="mute">${esc(near.slice(0, 8).map(nameOf).join(', '))}${near.length > 8 ? ` and ${near.length - 8} more` : ''}</span>`;
 }
 const at = (x, y) => {const r = cvs.getBoundingClientRect(); return [(x - r.left - r.width / 2) / cam.k + cam.x, (y - r.top - r.height / 2) / cam.k + cam.y]};
-const hit = (x, y) => {const [a, b] = at(x, y); let m = null, md = 1e9; for (const v of G.n) {const d = Math.hypot(v.x - a, v.y - b) - v.r; if (d < 5 / cam.k && d < md) {m = v; md = d}} return m};
+const hit = (x, y) => {const [a, b] = at(x, y); let m = null, md = 1e9; for (const v of G.n) {const d = Math.hypot(v.x - a, v.y - b) - v.r; if (d < 14 / cam.k && d < md) {m = v; md = d}} return m};
 function zoom(x, y, f) {fly = null; const [a, b] = at(x, y); cam.k = Math.max(.08, Math.min(6, cam.k * f)); const [c, d] = at(x, y); cam.x += a - c; cam.y += b - d; wake()}
 function mapView() {
   classPicker($('mc'), 'Every class', 2); if (!$('mqs').children.length) $('mqs').innerHTML = [...new Set(CARDS.map(c => c.n))].sort().map(n => `<option value="${esc(n)}">`).join('');
+  if (!pics.length) for (const s of new Set(Object.values(BY).map(c => c.s?.[0]))) if (s != null) {pics[s] = 1; mapArt(s)}
   if (!G) makeGraph(); wake();
 }
 let grab = null, fingers = new Map();

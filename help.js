@@ -37,10 +37,10 @@ const TOURS = {
     {at: '#ac', say: 'Pick any class.', done: () => $('ac').value, skip: () => {$('ac').value = 'Pokemon'; analysisView()}},
     {at: '.kp', say: 'Quick numbers, and what the class is missing.'}, {at: '#abody .curve', say: 'How many cards at each cost.'},
     {at: '#abody .wide .cards', say: 'Units with the most stats for their cost.'}], next: ['map']},
-  map: {tab: 'map', name: 'Connections map', start: () => {$('mc').value = ''; $('mh').checked = true; makeGraph()}, steps: [
-    {at: '#mapbox', say: 'Every dot is a card or class. Click one!', done: () => pick, skip: () => focusOn(G.n.find(v => v.hub)), wait: 900},
-    {at: '#mapbox', say: 'Scroll to zoom. Drag to move.', free: 1},
-    {at: '#mapbox', say: 'Click empty space to go back.', done: () => !pick, skip: () => focusOn(null)},
+  map: {tab: 'map', name: 'Connections map', start: () => {if ($('mc').value || !$('mh').checked || !G) {$('mc').value = ''; $('mh').checked = true; makeGraph()} else {pick = fly = before = null; fitMap(); info()}}, steps: [
+    {at: '#mapbox', top: 1, say: 'Every dot is a card or class. Click one!', done: () => pick, skip: () => focusOn(G.n.find(v => v.hub)), wait: 900},
+    {at: '#mapbox', top: 1, say: 'Scroll to zoom. Drag to move.', free: 1},
+    {at: '#mapbox', top: 1, say: 'Click empty space to go back.', start: () => pick || focusOn(G.n.find(v => v.hub)), done: () => !pick, skip: () => focusOn(null)},
     {at: '#mq', say: 'Find any card by name.'}], next: ['public']},
   public: {tab: 'public', name: 'Public', steps: [
     {at: '#picks a', say: 'Click View to look at a list.', click: 1}, {at: '#v-view [data-copy]', say: 'This saves your own copy to change.'},
@@ -76,7 +76,7 @@ function place() {       // runs all the time, so it follows scrolling, redraws 
   Object.assign(shade.style, {left: L0 + 'px', top: T0 + 'px', width: R0 - L0 + 'px', height: B0 - T0 + 'px'});
   let side = B0 + gap + h < innerHeight ? 'below' : T0 - gap - h > 0 ? 'above' : L0 - gap - w > 0 ? 'left' : R0 + gap + w < innerWidth ? 'right' : 'in', x = Math.max(8, Math.min(cx - w / 2, innerWidth - w - 8)), y = side === 'below' ? B0 + gap : T0 - gap - h;
   if (side === 'left' || side === 'right') {x = side === 'left' ? L0 - gap - w : R0 + gap; y = Math.max(8, Math.min((T0 + B0) / 2 - h / 2, innerHeight - h - 8))}
-  if (side === 'in') y = B0 - h - 12;
+  if (side === 'in') {y = s.top ? T0 + 12 : B0 - h - 12; if (s.top) x = L0 + 12}
   if (tip.className !== side) tip.className = side;
   tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.style.setProperty('--ax', Math.max(24, Math.min(cx - x, w - 24)) + 'px'); tip.style.setProperty('--ay', Math.max(20, Math.min((T0 + B0) / 2 - y, h - 20)) + 'px');
 }
