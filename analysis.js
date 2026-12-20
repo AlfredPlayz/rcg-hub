@@ -57,7 +57,7 @@ function makeGraph() {
   if (hubs || cls) for (const c of CARDS) if (!c.rs) for (const q of realCls(c)) if (cls ? q === cls && inC(c) : size[q] >= 5) join(add(c.i, {c}), add('#' + q, {hub: q}), 0);
   G = {n: [...ns.values()], e: es};
   G.n.forEach((v, k) => {const r = 16 * Math.sqrt(k), t = k * 2.4; v.x = r * Math.cos(t); v.y = r * Math.sin(t); v.r = v.hub ? 10 + Math.sqrt(v.d) * 1.6 : Math.min(16, 5 + Math.sqrt(v.d) * 1.8)});
-  pick = over = null; heat = 1; for (let k = 0; k < 60; k++) step(); fitMap(); info();
+  pick = over = fly = before = null; heat = 1; for (let k = 0; k < 60; k++) step(); fitMap(); info();
 }
 function step() {       // push every pair apart, pull linked ones together, drift to the middle
   const N = G.n, f = heat;
@@ -73,11 +73,25 @@ function fitMap() {
   const r = cvs.getBoundingClientRect(), xs = G.n.map(v => v.x), ys = G.n.map(v => v.y), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
   cam = {k: Math.min(2, r.width / (b - a + 120), r.height / (d - c + 120)), x: (a + b) / 2, y: (c + d) / 2};
 }
+let fly = null, before = null;       // fly: a function giving the view to glide to. before: the view to go back to
+function around(v) {       // the dot and everything it links to, with the dot in the middle
+  const r = cvs.getBoundingClientRect(), near = [...v.to], w = Math.max(60, ...near.map(n => Math.abs(n.x - v.x) + n.r)), h = Math.max(60, ...near.map(n => Math.abs(n.y - v.y) + n.r));
+  return {x: v.x, y: v.y, k: Math.max(.5, Math.min(2.4, r.width / 2 / (w + 40), r.height / 2 / (h + 40)))};
+}
+function focusOn(v) {       // null goes back to the view from before
+  if (v) {if (!pick) before = {...cam}; pick = v; fly = () => around(v)} else {pick = null; const b = before; before = null; fly = b && (() => b)}
+  hideHov(); info(); wake();
+}
+function glide() {
+  const t = fly(), e = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : .16;
+  cam.x += (t.x - cam.x) * e; cam.y += (t.y - cam.y) * e; cam.k *= (t.k / cam.k) ** e;
+  if (Math.hypot(t.x - cam.x, t.y - cam.y) * cam.k < .5 && Math.abs(t.k / cam.k - 1) < .004) fly = null;
+}
 function drawMap() {
   mraf = 0; if ($('v-map').hidden || !G) return;
   const r = cvs.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), g = cvs.getContext('2d'), W = Math.round(r.width * q), H = Math.round(r.height * q);
   if (cvs.width !== W || cvs.height !== H) {cvs.width = W; cvs.height = H}
-  if (heat > .03) step();
+  if (heat > .03) step(); if (fly) glide();
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); const k = cam.k * q; g.setTransform(k, 0, 0, k, W / 2 - cam.x * k, H / 2 - cam.y * k);
   const f = over || pick, lit = v => !f || v === f || f.to.has(v);
   for (const {a, b, w} of G.e) {const on = f && (a === f || b === f); g.globalAlpha = on ? .95 : f ? .05 : w ? .55 : .13; g.strokeStyle = on || w ? '#63cbe8' : '#a0afbc'; g.lineWidth = (on ? 2 : 1) / cam.k; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke()}
@@ -95,7 +109,7 @@ function drawMap() {
   g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
   const text = (v, t, px) => {g.font = `600 ${px / cam.k}px Oxanium,sans-serif`; g.lineWidth = 3.5 / cam.k; g.strokeStyle = '#07090c'; g.strokeText(t, v.x, v.y + v.r + 3 / cam.k); g.fillStyle = '#f1f5f8'; g.fillText(t, v.x, v.y + v.r + 3 / cam.k)};
   for (const v of G.n) if (lit(v)) {g.globalAlpha = 1; if (v.hub) {if (f || v.d > 12 || cam.k > .6) text(v, v.hub, 13)} else if (f ? v === f || f.to.size < 40 || cam.k > 1 : cam.k > 1.5 || G.n.length < 60) text(v, v.c.n, 12)}
-  g.globalAlpha = 1; if (heat > .03) wake();
+  g.globalAlpha = 1; if (heat > .03 || fly) wake();
 }
 const wake = () => {mraf ||= requestAnimationFrame(drawMap)};
 const nameOf = v => v.hub || v.c.n;
@@ -106,7 +120,7 @@ function info() {
 }
 const at = (x, y) => {const r = cvs.getBoundingClientRect(); return [(x - r.left - r.width / 2) / cam.k + cam.x, (y - r.top - r.height / 2) / cam.k + cam.y]};
 const hit = (x, y) => {const [a, b] = at(x, y); let m = null, md = 1e9; for (const v of G.n) {const d = Math.hypot(v.x - a, v.y - b) - v.r; if (d < 5 / cam.k && d < md) {m = v; md = d}} return m};
-function zoom(x, y, f) {const [a, b] = at(x, y); cam.k = Math.max(.08, Math.min(6, cam.k * f)); const [c, d] = at(x, y); cam.x += a - c; cam.y += b - d; wake()}
+function zoom(x, y, f) {fly = null; const [a, b] = at(x, y); cam.k = Math.max(.08, Math.min(6, cam.k * f)); const [c, d] = at(x, y); cam.x += a - c; cam.y += b - d; wake()}
 function mapView() {
   classPicker($('mc'), 'Every class', 2); if (!$('mqs').children.length) $('mqs').innerHTML = [...new Set(CARDS.map(c => c.n))].sort().map(n => `<option value="${esc(n)}">`).join('');
   if (!G) makeGraph(); wake();
@@ -122,24 +136,24 @@ cvs.addEventListener('pointermove', e => {
     const [a, b] = [...fingers.values()]; return zoom((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, gap() / was);
   }
   if (grab) {
-    const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!grab.moved && Math.hypot(dx, dy) < 5) return; grab.moved = true; hideHov();
+    const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!grab.moved && Math.hypot(dx, dy) < 5) return; grab.moved = true; fly = null; hideHov();
     if (grab.v) {[grab.v.x, grab.v.y] = at(e.clientX, e.clientY); heat = Math.max(heat, .25)} else {cam.x -= dx / cam.k; cam.y -= dy / cam.k} grab.x = e.clientX; grab.y = e.clientY; return wake();
   }
   const v = hit(e.clientX, e.clientY); if (v === over) return; over = v; cvs.style.cursor = v ? 'pointer' : ''; wake(); hideHov();
   if (v?.c && e.pointerType === 'mouse' && $('pop').hidden) {const x = e.clientX, y = e.clientY; hovT = setTimeout(() => over === v && !grab && showHov({getBoundingClientRect: () => ({left: x - 14, right: x + 14, top: y - 14, width: 28, height: 28})}, v.c.i), 250)}
 });
-const letGo = e => {fingers.delete(e.pointerId); if (grab && !grab.moved && e.type === 'pointerup') {pick = pick === grab.v ? null : grab.v; info()} grab = null; wake()};
+const letGo = e => {fingers.delete(e.pointerId); if (grab && !grab.moved && e.type === 'pointerup') {if (grab.v && grab.v !== pick) focusOn(grab.v); else if (pick) focusOn(null)} grab = null; wake()};
 cvs.addEventListener('pointerup', letGo); cvs.addEventListener('pointercancel', letGo);
 cvs.addEventListener('pointerleave', () => {over = null; hideHov(); wake()});
 cvs.addEventListener('wheel', e => {e.preventDefault(); hideHov(); zoom(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)))}, {passive: false});
 cvs.addEventListener('contextmenu', e => {e.preventDefault(); const v = hit(e.clientX, e.clientY); if (v?.c) showPop(v.c.i, e.clientX, e.clientY)});
 cvs.addEventListener('keydown', e => {
   const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key], r = cvs.getBoundingClientRect();
-  if (d) {e.preventDefault(); cam.x += d[0] * 60 / cam.k; cam.y += d[1] * 60 / cam.k; wake()} else if ('+=-'.includes(e.key)) zoom(r.left + r.width / 2, r.top + r.height / 2, e.key === '-' ? .8 : 1.25);
+  if (d) {e.preventDefault(); fly = null; cam.x += d[0] * 60 / cam.k; cam.y += d[1] * 60 / cam.k; wake()} else if ('+=-'.includes(e.key)) zoom(r.left + r.width / 2, r.top + r.height / 2, e.key === '-' ? .8 : 1.25);
 });
 $('mc').onchange = $('mh').onchange = () => {makeGraph(); wake()};
 $('mq').onchange = e => {
   const s = e.target.value.trim().toLowerCase(); if (!s) return; const v = G.n.find(v => nameOf(v).toLowerCase() === s) || G.n.find(v => nameOf(v).toLowerCase().includes(s));
-  if (!v) return toast('That card has no links on this map'); pick = v; cam = {x: v.x, y: v.y, k: 1.6}; info(); wake();
+  if (!v) return toast('That card has no links on this map'); focusOn(v);
 };
 addEventListener('resize', () => {if (!$('v-map').hidden) wake()});
