@@ -62,7 +62,6 @@ def synergy(c):
         tgt = e.get('target') or {}
         crit = tgt.get('criteria') or {}
         mine = crit.get('player') in (None, 'owner')
-        if 'postDeath' in trig or 'legacy' in trig: gives.add('death')
         if 'cardDraw' in trig or 'postDraw' in trig: cares.add('draw')
         if 'damaged' in trig: cares.add('heal')
         if any(t and 'summonUnit' in t for t in trig): cares.add('wide')
@@ -70,7 +69,6 @@ def synergy(c):
         if act in ('add card to hand', 'draw card custom', 'conjure', 'send to hand'): gives.add('draw')
         if act in ('deal damage', 'target and deal damage'): gives.add('damage')
         if act in ('heal', 'give health'): gives.add('heal')
-        if act == 'destroy card' and crit.get('player') == 'owner': gives.add('death')
         if act == 'modify stats' and mine and crit.get('from') == 'board' and crit.get('passing') is None:
             cares.add('wide')  # buffs your board: rewards going wide
         if act == 'silence': gives.add('control')
@@ -88,22 +86,37 @@ def synergy(c):
         ty = cr.get('type')
         if own and cr.get('from') in ('hand', 'deck', 'afterlife') and ty in ('spell', 'equip'):
             cares.add('type:' + ty)
-        if cr.get('from') == 'afterlife' or (isinstance(cr.get('from'), list) and 'afterlife' in cr['from']):
-            cares.add('death')
     walk(effects, crit_fn)
     t = text(c).lower()
     if not effects:  # no code: fall back on keywords in the card text
-        if re.search(r'legacy|afterlife|when this dies|on death', t): gives.add('death')
         if re.search(r'summon', t): gives.add('wide')
         if re.search(r'\bdraw|add .* to your hand', t): gives.add('draw')
         if re.search(r'deal \d+ damage', t): gives.add('damage')
         if re.search(r'\bheal', t): gives.add('heal')
         if re.search(r'whenever you (cast|play) a spell|spells? cost', t): cares.add('type:spell')
         if re.search(r'friendly (units|minions)|your (other )?units have', t): cares.add('wide')
+    # Legacy goes off when that unit itself is destroyed. So it fits cards that destroy your own units, bring units back, or repeat it
+    bad = r'legacy: (destroy all allied|deal 1 damage to your champion|give your opponent|all allied [^.]* lose)'       # a Legacy nobody wants to set off
+    if c['type'] == 'unit' and re.search(r'\blegacy\b[^:\n]*:', t) and not re.search(bad, t): gives.add('legacy')
+    if re.search(r"(destroy|sacrifice) (a |an |target |another )*((friendly|allied) unit|ally\b)|destroy (all units|a random unit)", t): gives.add('sac'); cares.add('legacy:sac')
+    if re.search(r'recur (a|an|a random)( allied)? (unit|card)\b|summon a random unit from your afterlife', t): cares.add('legacy:back')
+    if re.search(r"allied unit's legacy", t): cares.add('legacy:twice')
+    if re.search(r'whenever an? (?!enemy|opposing)(\w+ ){1,2}dies', t): cares.add('sac')
+    if props(c).get('rank') or re.search(r'(how many|or more [\w ]*)cards (you have )?in your shadow realm|your rank\b|summon a unit from your shadow realm', t): cares.add('rank')
     if c['type'] == 'spell': gives.add('type:spell')
     if c['type'] == 'equip': gives.add('type:equip')
     return sorted(gives), sorted(cares)
 
+
+
+def fills(t):
+    """How many cards this puts in your own Shadow Realm (what Rank counts), and whether they are there from the start."""
+    m = re.search(r'start with (\d+)[^.\n]* in your shadow realm|start of the match: shuffle (\d+)[^.\n]* into your shadow realm', t)
+    if m: return int(m[1] or m[2]), 1
+    m = re.search(r"\b(put|place|add|send|select|choose)\b[^\n]*\b(in|into) (your|the|their) shadow realm(?! instead)", t)
+    if not m or 'destroy your shadow realm' in t: return 0, 0
+    n = re.search(r'\b(\d+) (copies|cards|studs)', m[0]); n = 4 if 'of each color' in m[0] else int(n[1]) if n else 1
+    return n * (2 if re.search(r"at the (start|end) of|power \(0\)", t[max(0, m.start() - 90):m.start() + 1]) else 1), 0
 
 
 cards = []
@@ -112,6 +125,9 @@ for c in raw:
     r = {'i': str(c['nid']), 'n': c['title'].strip(), 't': TYPES[c['type']], 'c': num(c.get('cost')), 'a': num(c.get('atk')), 'h': num(c.get('health')),
          'r': num(c.get('rarity')), 'cl': [x for x in (c.get('class') or []) if x], 'x': text(c), 'g': g, 'k': k}
     if mx in ('1', '2', '3'): r['m'] = int(mx)
+    n, first = fills(text(c).lower())
+    if n: r['sr'] = n
+    if first: r['sr0'] = 1
     base = p.get('countAs')
     if not base and 'Variant' in r['cl']:
         b = re.sub(r'\s*\(.*?\)\s*$', '', r['n'])
@@ -131,8 +147,8 @@ help_ = {k: v for k, v in settings.items() if isinstance(v, dict)}
 # keywords a player should see even when the card text leaves them out
 KEYS = ('vanguard combatant rush haste snipe cannotAttack overload immune piercing thorns elusive spellPower defense hidden '
         'frenzy splash shield poison lifesteal stealth regenerating duration undiscardable descent gemini disintegrating '
-        'zombified advanceable drawFirst twist').split()
-label = lambda k: help_.get(k, {}).get('nameDisplay') or re.sub(r'([A-Z])', r' \1', k).capitalize()
+        'zombified advanceable drawFirst twist rank gladiator echo dust duality bleeding dedicated generate chaos sacrifice unsearchable field').split() + ['last life', 'knocked-back']
+label = lambda k: (lambda n: n[:1].upper() + n[1:])(help_.get(k, {}).get('nameDisplay') or re.sub(r'([A-Z])', r' \1', k).capitalize())
 
 named = {}
 for c in sorted(cards, key=lambda c: 'hid' not in c): named[c['n'].lower()] = c   # playable card wins a name clash
@@ -158,7 +174,7 @@ def related(c):
 out = []
 for c in cards:
     p = props(RAW[c['i']])
-    r = {k: c[k] for k in ('i', 'n', 't', 'c', 'a', 'h', 'r', 'cl', 'x', 'v', 'hid', 'g', 'k', 'm', 'nt') if c.get(k) not in (None, '', [])}
+    r = {k: c[k] for k in ('i', 'n', 't', 'c', 'a', 'h', 'r', 'cl', 'x', 'v', 'hid', 'g', 'k', 'm', 'nt', 'sr', 'sr0') if c.get(k) not in (None, '', [])}
     kw = [[k, str(p[k])] for k in KEYS if str(p.get(k, '0')) not in ('0', '', 'None')]
     if kw: r['p'] = kw
     rel = related(c)

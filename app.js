@@ -21,7 +21,7 @@ const art = c => {
   return `<div class="art" style="background-image:url(cards${s}.webp);background-size:1000% ${r * 100}%;background-position:${j % 10 / 9 * 100}% ${r > 1 ? Math.floor(j / 10) / (r - 1) * 100 : 0}%"></div>`;
 };
 const hasCost = c => c.c != null && c.t !== 'h' && c.t !== 'b';
-const RAR = [[0, 'Exclusive', '#dfe6ec'], [20, 'Common', '#ffffff'], [60, 'Rare', '#15ff00'], [80, 'Epic', '#a45cff'], [90, 'Legendary', '#ff7300'], [99, 'Mythical', '#ff3333'], [1e9, 'Token', '#9a9a9a']];   // same cut-offs as Dulst
+const RAR = [[0, 'Exclusive', '#2f8fff'], [20, 'Common', '#ffffff'], [60, 'Rare', '#15ff00'], [80, 'Epic', '#a45cff'], [90, 'Legendary', '#ff7300'], [99, 'Mythical', '#ff3333'], [1e9, 'Token', '#9a9a9a']];   // same cut-offs as Dulst
 const rar = c => RAR.find(x => (c.r ?? 0) <= x[0]);
 const statLine = c => [TYPE[c.t], hasCost(c) && c.c + ' mana', c.a != null && 'ueh'.includes(c.t) && c.a + ' ATK', c.h != null && 'uh'.includes(c.t) && c.h + ' HP'].filter(Boolean).join(', ');
 const tile = (c, extra = '') => `<div class="t${sel.has(c.i) ? ' sel' : ''}" data-i="${c.i}" style="--rc:${rar(c)[2]}" tabindex="0" role="button" aria-pressed="${sel.has(c.i)}" aria-label="${esc(c.n)}">${art(c)}${hasCost(c) ? `<span class="mn">${c.c}</span>` : ''}<span class="nm${hasCost(c) ? '' : ' z'}">${esc(c.n)}</span>${extra}</div>`;
@@ -35,6 +35,7 @@ function words(c) {       // keywords the card has, then keywords its text menti
   for (const m of (c.x || '').matchAll(KWRE)) {const w = Object.values(KW).find(k => k[0].toLowerCase() === m[1].toLowerCase()); if (w && !seen.has(w[0])) {seen.add(w[0]); out.push([w[0], w[1], 0])}}
   return out;
 }
+const textOf = c => [c.n, c.x, ...(c.cl || []), ...(c.p || []).map(withVal)].join(' ').toLowerCase();       // what search looks through
 const withVal = ([k, v]) => KW[k]?.[0] + (v !== '1' ? ' ' + v : '');
 function bigArt(c) {       // sharp sheet on top, small sheet underneath while it loads
   if (!c.s) return '';
@@ -65,7 +66,7 @@ function norm(o) {       // saved, synced or pasted data: keep only what is vali
 const newList = (tpl, skip) => ({id: uid(), n: tplOf(tpl).n + ' tier list', tpl, skip, u: Date.now(), tiers: DEF.map(([n, c]) => ({n, c: COLORS[c], cards: []})), out: []});
 const ranked = l => l.tiers.reduce((s, t) => s + t.cards.length, 0);
 const poolOf = l => {const used = new Set([...l.out, ...l.tiers.flatMap(t => t.cards)]); return base(l).filter(c => !used.has(c.i))};
-const poolShown = () => {const q = flt.q.toLowerCase(); return sortCards(poolOf(L).filter(c => (!flt.t || c.t === flt.t) && (!flt.c || c.cl?.includes(flt.c)) && (flt.m === '' || hasCost(c) && Math.min(c.c, 10) === +flt.m) && (!q || (c.n + ' ' + (c.x || '') + ' ' + (c.cl || []).join(' ')).toLowerCase().includes(q))))};
+const poolShown = () => {const q = flt.q.toLowerCase(); return sortCards(poolOf(L).filter(c => (!flt.t || c.t === flt.t) && (!flt.c || c.cl?.includes(flt.c)) && (flt.m === '' || hasCost(c) && Math.min(c.c, 10) === +flt.m) && (!q || textOf(c).includes(q))))};
 const state = () => JSON.stringify({n: L.n, tiers: L.tiers, out: L.out});
 function edit(fn) {const b = state(); fn(); if (state() === b) return render(); hist.push(b); if (hist.length > 100) hist.shift(); save(); render()}
 function undo() {if (!hist.length) return toast('Nothing to undo'); Object.assign(L, JSON.parse(hist.pop())); save(); render()}

@@ -137,6 +137,14 @@ body.dragging{cursor:grabbing;user-select:none}
 .fs{font-size:30px;font-weight:700}.fs small{font-size:14px;font-weight:500;color:var(--mute)}
 .rcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:8px}.rc{font-size:13px;line-height:1.25;cursor:pointer;min-width:0;overflow-wrap:anywhere}.rc b,.rc .mute{display:block}.rc b{margin-top:4px}
 
+/* Exclusive rarity: a moving blue gradient. Matched by its color in RAR (app.js), so keep the two the same */
+@keyframes flow{to{background-position:200% 0}}
+.t[style*="#2f8fff"] .art{border-bottom-color:transparent}
+.t[style*="#2f8fff"] .art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:0 0 7px 7px}
+.t[style*="#2f8fff"] .art::after,.dc[style*="#2f8fff"] .ft span,.mix span[style*="#2f8fff"],.small span[style*="color:#2f8fff"]{background:linear-gradient(90deg,#1450ff,#27c4ff,#b8f3ff,#27c4ff,#1450ff) 0 0/200% 100%!important;animation:flow 2.5s linear infinite}
+.dc[style*="#2f8fff"] .ft span,.small span[style*="color:#2f8fff"]{-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+@media(prefers-reduced-motion:reduce){.t .art::after,.ft span,.mix span,.small span{animation:none!important}}
+
 /* tour */
 #shade{position:fixed;z-index:42;pointer-events:none;border-radius:12px;border:3px solid var(--cyan);box-shadow:0 0 0 200vmax #000000c4,0 0 26px 4px var(--acc);transition:left .18s,top .18s,width .18s,height .18s}
 #shade.nudge{animation:nudge .3s}@keyframes nudge{50%{scale:1.04}}
@@ -306,12 +314,12 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=9"></script>
-<script src="deck.js?v=9"></script>
-<script src="report.js?v=9"></script>
-<script src="analysis.js?v=9"></script>
-<script src="public.js?v=9"></script>
-<script src="help.js?v=9"></script>
+<script src="app.js?v=10"></script>
+<script src="deck.js?v=10"></script>
+<script src="report.js?v=10"></script>
+<script src="analysis.js?v=10"></script>
+<script src="public.js?v=10"></script>
+<script src="help.js?v=10"></script>
 <script>boot()</script>
 </body>
 </html>

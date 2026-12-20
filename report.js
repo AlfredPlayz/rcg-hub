@@ -5,7 +5,7 @@ const HITS = /destroy (?!.*\ball(y|ied)\b|a friendly|your)|silence (?!all friend
 const ROLE = {
   draw: gives('draw'), heal: c => /\b(heal|restore)\b(?!ed)/i.test(c.x || '') || (c.p || []).some(p => p[0] === 'lifesteal'),
   kill: c => gives('damage')(c) || gives('control')(c) || says(HITS)(c), wipe: c => says(/(destroy|damage|silence)[^.\n]*\b(all|every|each)\b[^.\n]*(unit|enem|character)/i)(c) && !/all friendly/i.test(c.x),
-  early: c => unit(c) && hasCost(c) && costOf(c) <= 2, late: c => costOf(c) >= 6, cheap: c => costOf(c) <= 4, unit, h: c => c.t === 'h', b: c => c.t === 'b',
+  early: c => unit(c) && hasCost(c) && costOf(c) <= 2, late: c => costOf(c) >= 6, cheap: c => costOf(c) <= 4, unit, fill: c => !!c.sr, h: c => c.t === 'h', b: c => c.t === 'b',
 };
 // [role, fewer copies than this is a problem, how serious, title, why it matters]
 const CHECKS = [
@@ -20,18 +20,21 @@ function tips(cards) {
   const l = listOf(cards), s = score(cards), out = CHECKS.filter(([r, min]) => has(cards, r) < min && !(r === 'late' && s?.style === 'aggro')).map(([role, min, level, title, text]) => ({role, level, title, text, need: min - has(cards, role)}));
   const big = sum(l.filter(x => costOf(x.c) >= 7)); if (big > 8) out.push({role: 'cheap', out: c => costOf(c) >= 7, level: 'Fix', title: 'Too many expensive cards', text: `${big} cards cost 7 or more, so your first turns may be empty.`, need: big - 8});
   if (s && s.syn < .08) out.push({ideas: 1, level: 'Info', title: "Cards don't work together much", text: 'Most of them are just good by themselves.'});
+  const stuck = l.filter(x => rankOf(x.c) && works(x.c, l) < 1 && supply(l) < rankOf(x.c)).sort((a, b) => rankOf(b.c) - rankOf(a.c)), glad = !gladOk(l) && l.find(x => prop(x.c, 'gladiator'));
+  if (stuck.length) {const c = stuck[0].c, low = rankOf(c) > 5; out.push({role: low ? null : 'fill', only: low ? c : null, level: 'Fix', title: 'Rank cards can get stuck in your hand', text: `${c.n} needs ${rankOf(c)} cards in your Shadow Realm. This deck puts in ${Math.round(supply(l)) ? 'about ' + Math.round(supply(l)) : 'none'}. ${CARDS.filter(x => x.sr0 && x.sr >= rankOf(c)).map(x => x.n).join(' or ')} fills it from the start.`, need: 2})}
+  if (glad) out.push({only: glad.c, level: 'Fix', title: "Gladiator effects won't work", text: `${glad.c.n} only works with 2 or fewer Gladiators and no duplicate cards in the deck.`, need: 1});
   return out.sort((a, b) => (a.level === 'Info') - (b.level === 'Info'));
 }
 function strengths(cards, t = tips(cards)) {
   const l = listOf(cards), s = score(cards), cls = Object.entries(l.reduce((o, x) => (realCls(x.c).forEach(k => o[k] = (o[k] || 0) + x.n), o), {})).sort((a, b) => b[1] - a[1])[0];
   return [s.syn >= .7 && `Cards work well together${cls?.[1] >= 14 ? `, with ${cls[1]} ${cls[0]} cards` : ''}`, s.power >= .68 && 'Most cards are highly rated', ...GOOD.filter(([r, n]) => has(cards, r) >= n && !(r === 'late' && t.some(x => x.role === 'cheap'))).map(x => x[2]), s.curve >= .85 && 'Smooth mana curve'].filter(Boolean).slice(0, 4);
 }
-const worth = (c, all, N) => .5 * rateOf(c) + .3 * pull(c, all, N);
+const worth = (c, all, N) => .5 * rateOf(c) * works(c, all) + .3 * pull(c, all, N);
 function weakest(cards) {
   const all = listOf(cards), l = all.filter(x => main(x.c)), N = Math.max(1, sum(l));
   return l.map(x => ({...x, v: worth(x.c, all, N)})).sort((a, b) => a.v - b.v).slice(0, 3).map(x => {
     const want = (x.c.k || []).filter(k => k.startsWith('class:')).map(k => k.slice(6)).map(k => [k, sum(all.filter(y => y.c !== x.c && y.c.cl?.includes(k)))]).sort((a, b) => a[1] - b[1])[0];
-    return {...x, why: want && want[1] < 4 ? `Rewards ${want[0]} cards, but you have ${want[1] || 'none'}` : rateOf(x.c) <= .4 ? 'Low rating' : pull(x.c, all, N) < .15 ? "Doesn't work with your other cards" : 'Adds less than the rest'};
+    return {...x, why: rankOf(x.c) > supply(all) ? `Rank ${rankOf(x.c)}: too few cards go to your Shadow Realm` : prop(x.c, 'gladiator') && !gladOk(all) ? "Gladiator effects won't work in this deck" : want && want[1] < 4 ? `Rewards ${want[0]} cards, but you have ${want[1] || 'none'}` : rateOf(x.c) <= .4 ? 'Low rating' : pull(x.c, all, N) < .15 ? "Doesn't work with your other cards" : 'Adds less than the rest'};
   });
 }
 function keyCards(cards) {       // the ones the rest of the deck feeds
@@ -91,7 +94,7 @@ function reportDraw() {
   const kinds = RAR.slice(0, 6).map(r => [r, sum(l.filter(x => rar(x.c) === r))]).filter(x => x[1]), num = sum(miss.map(x => ({n: x.n})));
   el.innerHTML = `<div class="stats tips"><h2>Deck tips</h2><p class="mute small">Only guidelines. The deck may work fine as it is.</p>
       ${strengths(cards, t).map(s => `<div class="tip ok"><i>Good</i><span>${esc(s)}</span></div>`).join('')}
-      ${t.map((x, k) => `<div class="tip ${x.level === 'Fix' ? 'bad' : ''}"><i>${x.level === 'Fix' ? 'Weak' : 'Info'}</i><span><b>${x.title}</b><br><span class="mute small">${x.text}</span></span><button data-fix="${k}">Fix it</button></div>`).join('') || '<p style="margin-top:10px">Nothing important is missing.</p>'}
+      ${t.map((x, k) => `<div class="tip ${x.level === 'Fix' ? 'bad' : ''}"><i>${x.level === 'Fix' ? 'Weak' : 'Info'}</i><span><b>${esc(x.title)}</b><br><span class="mute small">${esc(x.text)}</span></span><button data-fix="${k}">Fix it</button></div>`).join('') || '<p style="margin-top:10px">Nothing important is missing.</p>'}
       <h3>Key cards</h3><p class="mute small">Look for these in your hand.</p><div class="rcs">${keyCards(cards).map(x => face2(x.c, x.n)).join('')}</div>
       <h3>Weakest cards</h3>${w.map((x, k) => `<div class="idea"><span data-hov="${x.c.i}">${art(x.c)}</span><span class="small"><b>${x.n}x ${esc(x.c.n)}</b><br><span class="mute">${esc(x.why)}</span></span><button data-weak="${k}">Replace</button></div>`).join('')}</div>
     <div class="stats free"><h2>Free to play</h2><p class="fs" style="color:${f.label[2]}">${f.label[1]} <small>${Math.round(f.v)} out of 100</small></p><p class="mute small">How easy the cards are to get. The more rare cards, the lower the score.</p>

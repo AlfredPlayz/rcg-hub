@@ -43,7 +43,12 @@ const cut = (i, n = 1) => deckEdit(() => {if ((D.cards[i] -= n) <= 0) delete D.c
 const popDeck = c => !$('v-deck').hidden && !c.hid ? `<div class="bar place"><button class="pri" data-dadd="${c.i}">Add to deck</button><span class="mute small">${D.cards[c.i] || 0} in the deck, max ${groupMax(c)}</span></div>` : '';
 
 // ---------- synergy, read from each card's effect code (g: what it gives, k: what it rewards) ----------
-const MECH = {death: 'cards dying', wide: 'summoning and board buffs', draw: 'card draw', heal: 'healing', damage: 'damage', 'type:spell': 'spells', 'type:equip': 'equips', control: 'silence'};
+const LEGACY = {'legacy:sac': 'destroys your own units, which sets off Legacy', 'legacy:back': 'brings units back, so Legacy can go off again', 'legacy:twice': 'makes Legacy go off twice'};
+const prop = (c, k) => c.p?.find(p => p[0] === k)?.[1], rankOf = c => +(prop(c, 'rank') || 0);
+const supply = l => l.reduce((s, x) => s + (x.c.sr || 0) * (x.c.sr0 ? 1 : x.n / 2), 0);       // Shadow Realm cards to expect: about half of a deck gets drawn
+const gladOk = l => l.every(x => x.n === 1) && l.filter(x => prop(x.c, 'gladiator')).length <= 2;
+const works = (c, l) => (rankOf(c) ? Math.min(1, supply(l) / rankOf(c)) : 1) * (prop(c, 'gladiator') && !gladOk(l) ? .3 : 1);       // 1: playable in this deck, 0: stuck in hand
+const MECH = {rank: 'cards in your Shadow Realm', sac: 'your units dying', wide: 'summoning and board buffs', draw: 'card draw', heal: 'healing', damage: 'damage', 'type:spell': 'spells', 'type:equip': 'equips', control: 'silence'};
 const GENERIC = new Set(['Variant', 'Event', 'Godly', 'Book 1', 'Book 2', 'Deck Preset']);
 const realCls = c => (c.cl || []).filter(k => !GENERIC.has(k));
 const pairs = new Map();
@@ -54,6 +59,8 @@ function pair(a, b) {
   for (const [x, y] of [[a, b], [b, a]]) for (const k of x.k || []) {
     if (k.startsWith('class:') && y.cl?.includes(k.slice(6))) {p.s += 3; p.why.push([x, `rewards ${k.slice(6)} cards`])}
     else if (k.startsWith('name:') && (k.slice(5) === y.i || k.slice(5) === y.v)) {p.s += 6; p.why.push([x, `names ${y.n}`])}
+    else if (LEGACY[k]) {if (y.g?.includes('legacy')) {p.s += 3; p.why.push([x, LEGACY[k]])}}
+    else if (k === 'rank') {if (y.sr) {p.s += 3; p.why.push([x, rankOf(x) ? `has Rank ${rankOf(x)}, so it needs cards in your Shadow Realm` : 'uses cards in your Shadow Realm'])}}
     else if (MECH[k] && y.g?.includes(k)) {p.s += 2; p.why.push([x, `rewards ${MECH[k]}`])}
   }
   pairs.set(key, p); return p;
@@ -81,13 +88,13 @@ const SYN_MAX = 3;       // average pull towards the rest of the deck that count
 const pull = (c, l, N) => Math.min(1, l.reduce((s, x) => s + (x.c === c ? 0 : x.n * pair(c, x.c).s), 0) / N / SYN_MAX);
 function score(cards) {
   const all = listOf(cards), l = all.filter(x => main(x.c)), N = sum(l); if (N < 10) return null;
-  const power = all.reduce((s, x) => s + x.n * rateOf(x.c), 0) / sum(all), syn = l.reduce((s, x) => s + x.n * pull(x.c, all, N), 0) / N, cv = curveOf(l);
+  const power = all.reduce((s, x) => s + x.n * rateOf(x.c) * works(x.c, all), 0) / sum(all), syn = l.reduce((s, x) => s + x.n * pull(x.c, all, N), 0) / N, cv = curveOf(l);
   const [style, curve] = Object.entries(STYLE).map(([k, s]) => [k, 1 - s.share.reduce((d, v, i) => d + Math.abs(v - cv[i] / N), 0) / 2]).sort((a, b) => b[1] - a[1])[0];
   return {total: 100 * (.5 * power + .3 * syn + .2 * curve), power, syn, curve, style};
 }
 function ideas() {       // cards to add while there is room, then swaps that raise the score
   const all = listOf(D.cards), l = all.filter(x => main(x.c)), N = Math.max(1, sum(l)), full = sum(all) >= SIZE, cv = curveOf(l), want = STYLE[score(D.cards)?.style || 'mid'].share;
-  const val = c => .5 * rateOf(c) + .3 * pull(c, all, N), free = (cards, c) => Math.min(groupMax(c) - inGroup(cards, c), dopt.own ? owned(c) - (cards[c.i] || 0) : 4);
+  const val = c => .5 * rateOf(c) * works(c, all) + .3 * pull(c, all, N), free = (cards, c) => Math.min(groupMax(c) - inGroup(cards, c), dopt.own ? owned(c) - (cards[c.i] || 0) : 4);
   const pool = CARDS.filter(c => main(c) && !c.rs && !D.cards[c.i] && free(D.cards, c) > 0).map(c => ({c, v: val(c)})).sort((a, b) => b.v - a.v);
   if (!full) return pool.slice(0, 60).map(x => ({add: x.c, v: x.v + (want[bucket(x.c)] - cv[bucket(x.c)] / N)})).sort((a, b) => b.v - a.v).slice(0, 8);
   const now = score(D.cards).total, out = [], used = new Set();
@@ -121,10 +128,10 @@ function generate({tribe, champ, style, keep = {}}) {       // keep: cards that 
   let count = cv.reduce((a, b) => a + b), other = 0; for (const [c, n] of picked) if (c.t !== 'u') other += n;
   const body = c => c.t === 'u' && costOf(c) > 0 ? Math.min(2, ((c.a || 0) + (c.h || 0)) / (2 * costOf(c) + 1)) : .8;
   while (count < 40) {
-    const l = anchor(); let best = null, bs = -1e9;
+    const l = anchor(), now = [...[...picked].map(([c, n]) => ({c, n})), ...[champ, soul].filter(Boolean).map(c => ({c, n: 1}))]; let best = null, bs = -1e9;
     for (const c of cands) {
       if (picked.has(c) || room(c) <= 0) continue; const b = bucket(c);
-      let s = (tribe && c.cl?.includes(tribe) ? tribeW : 0) + avg(c, l) * 2.5 + (target[b] - cv[b]) / Math.max(1, target[b]) * 3 + body(c) * S.stat + r(c) * 8 + Math.random() * 1.5;
+      let s = (tribe && c.cl?.includes(tribe) ? tribeW : 0) + avg(c, l) * 2.5 + (target[b] - cv[b]) / Math.max(1, target[b]) * 3 + body(c) * S.stat + r(c) * 8 - (rankOf(c) || prop(c, 'gladiator') ? 14 * (1 - works(c, now)) : 0) + Math.random() * 1.5;
       if (c.t !== 'u') {const q = other / Math.max(1, count); if (q > S.spells) s -= 2; else if (count > 8 && q < S.spells / 2) s += tribeW} if (c.k?.includes('class:' + tribe)) s += 2;
       if (s > bs) {bs = s; best = c}
     }
@@ -169,8 +176,8 @@ function deckView() {
 function poolDraw() {
   hideHov(); $('ownbox').hidden = !Object.keys(coll).length; if ($('ownbox').hidden) dopt.own = false; $('down').checked = dopt.own;
   const q = dflt.q.toLowerCase(), all = listOf(D.cards), N = Math.max(1, sum(all));
-  const l = CARDS.filter(c => (!dflt.t || c.t === dflt.t) && (!dflt.c || c.cl?.includes(dflt.c)) && (dflt.m === '' || hasCost(c) && bucket(c) === +dflt.m) && (!dopt.own || owned(c)) && (!q || (c.n + ' ' + (c.x || '') + ' ' + (c.cl || []).join(' ')).toLowerCase().includes(q)));
-  const f = {cost: c => hasCost(c) ? c.c : -1, fit: c => -(.5 * rateOf(c) + .3 * pull(c, all, N)), rate: c => -rateOf(c), atk: c => -(c.a ?? -1), hp: c => -(c.h ?? -1), name: () => 0}[dopt.sort], v = new Map(l.map(c => [c, f(c)]));
+  const l = CARDS.filter(c => (!dflt.t || c.t === dflt.t) && (!dflt.c || c.cl?.includes(dflt.c)) && (dflt.m === '' || hasCost(c) && bucket(c) === +dflt.m) && (!dopt.own || owned(c)) && (!q || textOf(c).includes(q)));
+  const f = {cost: c => hasCost(c) ? c.c : -1, fit: c => -(.5 * rateOf(c) * works(c, all) + .3 * pull(c, all, N)), rate: c => -rateOf(c), atk: c => -(c.a ?? -1), hp: c => -(c.h ?? -1), name: () => 0}[dopt.sort], v = new Map(l.map(c => [c, f(c)]));
   l.sort((a, b) => v.get(a) - v.get(b) || a.n.localeCompare(b.n)); $('dph').textContent = `${l.length} cards`;
   $('dpool').innerHTML = l.map(c => tile(c, D.cards[c.i] ? `<span class="ct">${D.cards[c.i]}</span>` : '').replace('class="t', main(c) && inGroup(D.cards, c) >= groupMax(c) ? 'class="t max' : 'class="t')).join('') || '<p class="mute">No cards match.</p>';
 }
