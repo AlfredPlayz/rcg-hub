@@ -50,7 +50,7 @@ function dcard(c) {
 }
 function face(c, max = 99) {
   const w = words(c).filter(x => x[1]), rel = (c.l || []).map(i => BY[i]).filter(Boolean), kw = w.slice(0, max);
-  const side = (kw.length ? `<div class="kw">${kw.map(x => `<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('')}</div>` : '') + (rel.length ? `<h3>Related cards</h3><div class="list">${rel.slice(0, max).map(r => `<button class="rl" data-rel="${r.i}" style="--rc:${rar(r)[2]}">${art(r)}<span><b>${esc(r.n)}</b><span class="mute">${statLine(r)}</span><span class="fx">${esc([...(r.p || []).map(withVal), r.x].filter(Boolean).join('. ').replace(/\n/g, ' '))}</span></span></button>`).join('')}</div>${rel.length > max ? `<p class="small">${rel.length - max} more: right-click to see all</p>` : ''}` : '') + getIt(c);
+  const side = (kw.length ? `<div class="kw">${kw.map(x => `<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('')}</div>` : '') + (rel.length ? `<h3>Related cards</h3><div class="list">${rel.slice(0, max).map(r => `<button class="rl" data-rel="${r.i}" style="--rc:${rar(r)[2]}">${art(r)}<span><b>${esc(r.n)}</b><span class="mute">${statLine(r)}</span><span class="fx">${esc([...(r.p || []).map(withVal), r.x].filter(Boolean).join('. ').replace(/\n/g, ' '))}</span></span></button>`).join('')}</div>${rel.length > max ? `<p class="small">${rel.length - max} more: right-click to see all</p>` : ''}` : '') + getIt(c, max > 4);
   return `<div class="face">${dcard(c)}${side ? `<div class="side">${side}</div>` : ''}</div>`;
 }
 

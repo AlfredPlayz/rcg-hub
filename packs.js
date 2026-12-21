@@ -10,14 +10,15 @@ const dropWeight = i => 100 - (BY[i].r ?? 0);
 const pullChance = (p, i) => 1 - (1 - dropWeight(i) / (p.w ||= p.c.reduce((s, x) => s + dropWeight(x), 0))) ** p.k;       // at least one in a single pack
 const shardNote = d => d.s ? `Each purchase gives 1 shard. You need ${d.s}, so ${coins(d.p * d.s)} in total.` : '';
 const packList = () => [...PACKS.packs.map(p => ({...p, l: p.c.filter(i => BY[i]?.s).map(i => ({c: BY[i], n: 0}))})), ...PACKS.decks.map(d => ({...d, deck: 1, l: Object.entries(d.c).filter(([i]) => BY[i]?.s).map(([i, n]) => ({c: BY[i], n}))}))];
-function getIt(c) {       // where a card comes from
+function getIt(c, full) {       // where a card comes from, as tags and small card pictures. full: also say where crafting items come from
   if (c.hid) return '';
-  const rows = [], add = (t, x) => x && rows.push(`<p><b>${t}</b>${x}</p>`), uniq = a => esc([...new Set(a)].join(', '));
-  add('Packs', c.r === 0 ? '' : uniq([PACKS.packs.filter(p => p.all).map(p => p.n.replace(/ Pack$/, '')).join(', '), ...PACKS.packs.filter(p => !p.all && p.c.includes(c.i)).map(p => p.n)].filter(Boolean)));
-  add('Ready-made deck', uniq(PACKS.decks.filter(d => d.c[c.i]).map(d => d.n)));
-  for (const s of (PACKS.crafts || []).filter(s => s.c.includes(c.i))) add('Crafting set', `${esc(s.n)}: ${s.need.map(([x, n, from]) => `${n > 1 ? n + 'x ' : ''}${esc(BY[x]?.n || x)}${from ? ` <span class="mute">(${esc(from)})</span>` : ''}`).join(' + ')}${s.p ? ` + ${coins(s.p)}` : ''}${s.c.length > 1 ? `. Gives 1 of ${s.c.length} cards at random.` : ''}`);
-  add('Reward', uniq((PACKS.rewards || []).filter(r => r.c.includes(c.i)).map(r => r.n)));
-  return `<div class="got"><h3>How to get it</h3><div class="kw">${rows.join('') || '<p>Never drops from packs. Exclusives like this come from bosses, events and tournaments.</p>'}</div></div>`;
+  const rows = [], tag = (x, k = '') => `<span class="gi ${k}">${esc(x)}</span>`, row = (t, a, note = '') => a.length && rows.push(`<div class="gw"><b>${t}</b><div>${[...new Set(a)].join('')}${note}</div></div>`);
+  row('Packs', c.r === 0 ? [] : [...PACKS.packs.some(p => p.all) ? [tag('Basic, Super, Elite')] : [], ...PACKS.packs.filter(p => !p.all && p.c.includes(c.i)).map(p => tag(p.n.replace(/ Pack$/, '')))]);
+  row('Deck', PACKS.decks.filter(d => d.c[c.i]).map(d => tag(d.n)));
+  for (const s of (PACKS.crafts || []).filter(s => s.c.includes(c.i))) row('Craft', [...s.need.map(([x, n]) => BY[x]?.s ? `<button class="gc" data-rel="${x}" title="${esc(BY[x].n)}" aria-label="${n} ${esc(BY[x].n)}">${art(BY[x])}${n > 1 ? `<i>${n}x</i>` : ''}</button>` : tag((n > 1 ? n + 'x ' : '') + (BY[x]?.n || x))), ...s.p ? [tag(coins(s.p), 'co')] : []],
+    `${s.c.length > 1 ? `<small>Random, 1 of ${s.c.length} cards</small>` : ''}${full ? s.need.filter(x => x[2]).map(x => `<small>${esc(x[0])} is from ${esc(x[2].replace(/^(reward for|from) /, '').replace(/ \(Quest Completed\)/, ''))}</small>`).join('') : ''}`);
+  row('Reward', (PACKS.rewards || []).filter(r => r.c.includes(c.i)).map(r => tag(r.n.replace(/ ?!$/, ''))));
+  return `<div class="got"><h3>How to get it</h3><div class="kw">${rows.join('') || '<div class="gw"><b>Event</b><div><small>Not in packs. Comes from bosses, events or tournaments.</small></div></div>'}</div></div>`;
 }
 const mixBar = l => {const k = RAR.slice(0, 6).map(r => [r, l.filter(x => rar(x.c) === r).length]).filter(x => x[1]); return [`<div class="mix">${k.map(([r, n]) => `<span style="flex:${n};background:${r[2]}" title="${r[1]}: ${n}"></span>`).join('')}</div>`, `<p class="small" style="margin-top:6px">${k.map(([r, n]) => `<span style="color:${r[2]}">${n} ${r[1]}</span>`).join(', ')}</p>`]};
 const gotOf = l => l.filter(x => owned(x.c)).length, synced = () => Object.keys(coll).length > 0;
