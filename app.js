@@ -87,7 +87,7 @@ function open(l) {L = l; lists[l.id] = l; hist = []; sel.clear(); Object.assign(
 
 // ---------- views ----------
 const go = v => {if (location.hash === '#' + v) route(); else location.hash = v};
-const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', packs: 'packs', pack: 'packs', analysis: 'analysis', map: 'analysis', public: 'public', view: 'public', changelog: 'changelog', cardle: 'cardle'};   // view: its tab
+const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', packs: 'packs', pack: 'packs', analysis: 'analysis', map: 'analysis', public: 'start', view: 'start', changelog: 'changelog', cardle: 'cardle'};   // view: its tab
 function route() {
   let v = location.hash.slice(1);
   if (v.startsWith('i=')) {history.replaceState(null, '', '#deck'); route(); return syncDialog(v.slice(2))}
@@ -126,7 +126,7 @@ function shareDialog(what, name, code) {       // code(locked) makes the link
   const draw = () => {
     const open = $('sl').checked, url = site() + '#' + code(!open); $('su').value = url;
     $('sn').textContent = open ? `People can view it and make a copy to edit. Yours never changes.` : `People can only view it. This hides the copy button, but someone could still rebuild the ${what} by hand.`;
-    $('sp').href = `https://github.com/${ISSUES}/issues/new?title=${encodeURIComponent((what === 'deck' ? 'Deck: ' : 'Tier list: ') + name)}&body=${encodeURIComponent(`Please add this to the Public tab.\n\n${url}`)}`;
+    $('sp').href = `https://github.com/${ISSUES}/issues/new?title=${encodeURIComponent((what === 'deck' ? 'Deck: ' : 'Tier list: ') + name)}&body=${encodeURIComponent(`Please add this to the public lists.\n\n${url}`)}`;
   };
   $('sl').onchange = draw; $('sc').onclick = () => copyText($('su').value, 'Link'); draw();
 }

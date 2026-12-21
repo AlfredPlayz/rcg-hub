@@ -4,10 +4,10 @@
 const touch = matchMedia('(hover:none)').matches;
 const TOURS = {
   home: {tab: null, steps: [
-    {at: 'header a[href="#start"]', say: 'Rank cards here.'}, {at: 'header a[href="#deck"]', say: 'Build decks here.'},
+    {at: 'header a[href="#start"]', say: 'Rank cards, or see public lists.'}, {at: 'header a[href="#deck"]', say: 'Build decks here.'},
     {at: 'header a[href="#packs"]', say: 'See what is in every pack.'},
     {at: 'header a[href="#analysis"]', say: 'Stats and the card map.'}, {at: 'header a[href="#changelog"]', say: 'Buffs, nerfs and new cards.'},
-    {at: 'header a[href="#cardle"]', say: 'Guess the daily card.'}, {at: 'header a[href="#public"]', say: "See other people's lists."}],
+    {at: 'header a[href="#cardle"]', say: 'Guess the daily card.'}],
     next: ['start', 'deck', 'import', 'export', 'packs', 'analysis', 'map', 'changelog', 'cardle', 'public']},
   start: {tab: 'start', name: 'Tier lists', steps: [
     {at: '#tpls .tpl', say: 'Pick what to rank. Click this one.', click: 1},
@@ -62,7 +62,7 @@ const TOURS = {
     {at: '#cgrows .cgr:nth-child(2)', say: 'Green is right. Yellow is close. Arrows: higher or lower.'},
     {at: '#cgclue', say: 'More guesses unlock a picture and the effect.'},
     {at: '#cgprac', say: 'Play extra rounds here. The daily card is the same for everyone.'}], next: ['public']},
-  public: {tab: 'public', name: 'Public', steps: [
+  public: {tab: 'public', name: 'Public lists', steps: [
     {at: '#picks a', say: 'Click View to look at a list.', click: 1}, {at: '#v-view [data-copy]', say: 'This saves your own copy to change.'},
     {at: '#v-view a[href="#public"]', say: 'Go back.', click: 1}, {at: '#comm', say: "Players' lists show up here. Add yours with Share, then Submit to Public."}], next: ['home']},
 };

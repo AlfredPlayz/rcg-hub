@@ -292,9 +292,10 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 </style>
 </head>
 <body>
-<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#packs">Packs</a><a href="#analysis">Analysis</a><a href="#changelog">Changelog</a><a href="#cardle">Cardle</a><a href="#public">Public</a></nav><button id="help">Help</button></div></header>
+<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#packs">Packs</a><a href="#analysis">Analysis</a><a href="#changelog">Changelog</a><a href="#cardle">Cardle</a></nav><button id="help">Help</button></div></header>
 <main>
   <section id="v-start">
+    <nav class="bar" style="margin-bottom:16px" aria-label="Tier lists"><a class="btn pri" href="#start" aria-current=true>Rank cards</a><a class="btn" href="#public">Public lists</a></nav>
     <div id="savedbox" hidden><h2 style="font-size:28px">Your tier lists</h2><div class="saved" id="saved"></div></div>
     <div class="bar"><h2 style="font-size:32px;margin-right:auto">Pick a template to rank</h2>
       <label class="bar small"><input type="checkbox" id="skip" checked> Leave out reskins that play the same</label><button class="how" data-tour="start">How this works</button></div>
@@ -384,7 +385,8 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
   <section id="v-view" hidden></section>
 
   <section id="v-public" hidden>
-    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Public</h2><button class="how" data-tour="public">How this works</button></div>
+    <nav class="bar" style="margin-bottom:16px" aria-label="Tier lists"><a class="btn" href="#start">Rank cards</a><a class="btn pri" href="#public" aria-current=true>Public lists</a></nav>
+    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Public lists</h2><button class="how" data-tour="public">How this works</button></div>
     <h3 class="ph">AI Analysis</h3><p class="mute">Claude ranked these from each card's written effect and stats, using standard Hearthstone rules. They aren't based on match results.</p><div class="saved" id="picks"></div>
     <h3 class="ph">From players</h3><p class="mute">Open a tier list or deck, press Share, then Submit to Public.</p><div id="comm"></div>
   </section>
@@ -398,15 +400,15 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=20"></script>
-<script src="deck.js?v=20"></script>
-<script src="report.js?v=20"></script>
-<script src="packs.js?v=20"></script>
-<script src="analysis.js?v=20"></script>
-<script src="public.js?v=20"></script>
-<script src="changelog.js?v=20"></script>
-<script src="cardle.js?v=20"></script>
-<script src="help.js?v=20"></script>
+<script src="app.js?v=21"></script>
+<script src="deck.js?v=21"></script>
+<script src="report.js?v=21"></script>
+<script src="packs.js?v=21"></script>
+<script src="analysis.js?v=21"></script>
+<script src="public.js?v=21"></script>
+<script src="changelog.js?v=21"></script>
+<script src="cardle.js?v=21"></script>
+<script src="help.js?v=21"></script>
 <script>boot()</script>
 </body>
 </html>
