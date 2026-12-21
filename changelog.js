@@ -53,8 +53,15 @@ function changeLines(x) {
   }).join('');
 }
 
+const logKey = () => CHANGES.length ? CHANGES[0].d + ':' + CHANGES.length : '';
+function newDot() {       // dot on the tab when cards changed since the last visit to it
+  if (ls.get('seen', null) == null) ls.set('seen', logKey());       // first visit ever: nothing is new to them yet
+  const a = document.querySelector('header a[href="#changelog"]'), on = !!CHANGES.length && ls.get('seen', '') !== logKey();
+  a.classList.toggle('newdot', on); on ? a.setAttribute('aria-label', 'Changelog, new card changes') : a.removeAttribute('aria-label');
+}
 const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 function changelogView() {
+  if (!practice) {ls.set('seen', logKey()); newDot()}
   const want = $('lgk').value, q = $('lgq').value.trim().toLowerCase();
   const all = CHANGES.map(x => ({...x, v: verdict(x)})), l = all.filter(x => (!want || x.v === want || want === 'buff' && x.v === 'mixed' || want === 'nerf' && x.v === 'mixed') && (!q || x.n.toLowerCase().includes(q)));
   const count = k => all.filter(x => x.v === k).length;

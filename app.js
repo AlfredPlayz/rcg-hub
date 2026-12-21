@@ -409,6 +409,6 @@ async function load() {
   for (const k of Object.keys(n).filter(k => n[k] >= 8 && k !== 'Variant').sort((a, b) => n[b] - n[a])) TPL.push({id: 'c:' + k, n: k, cards: R.filter(c => c.cl?.includes(k))});
   for (const [id, l] of Object.entries(ls.get('lists', {}))) {const v = norm(l); if (v) lists[v.id] = v}
   L = lists[ls.get('cur', '')] || null; if (L) {lists[L.id] = L; filters(); store()}
-  $('loadmsg').remove(); loadDecks(); route(); tourHello();
+  $('loadmsg').remove(); loadDecks(); newDot(); route(); tourHello();
 }
 const boot = () => load().catch(e => {$('loadmsg').textContent = `Couldn't load the cards (${e.message}). Reload the page to try again.`});

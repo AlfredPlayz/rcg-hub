@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Random Card Game Hub</title>
 <meta name="description" content="Tier lists, a deck builder and card analysis for Random Card Game on Dulst.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RCG Hub">
+<meta property="og:title" content="Random Card Game Hub">
+<meta property="og:description" content="Tier lists, a deck builder, card changes and a daily Cardle for Random Card Game on Dulst.">
+<meta property="og:url" content="https://alfredplayz.github.io/rcg-hub/">
+<meta property="og:image" content="https://alfredplayz.github.io/rcg-hub/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RCG Hub, with five cards from the game">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff3333">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,6 +48,7 @@ header div{max-width:1500px;margin:0 auto;padding:12px 16px;display:flex;gap:16p
 header h1{font-size:28px}header h1 span{color:#ff4d4d}
 header a{color:#c6d0da;text-decoration:none;padding:10px 12px;border-radius:8px}
 header nav{margin-left:auto;display:flex;flex-wrap:wrap}
+header a.newdot{position:relative}header a.newdot::after{content:"";position:absolute;top:5px;right:2px;width:8px;height:8px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 6px #ff3b3b}
 header a[aria-current]{background:var(--acc);color:#04141b}
 main{max-width:1500px;margin:0 auto;padding:16px}
 
@@ -205,7 +217,7 @@ button.how{border-color:var(--acc);color:var(--cyan)}
 #mapbox{position:relative;height:calc(100vh - 230px);min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#07090c}
 #map{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #mapinfo{position:absolute;left:12px;bottom:12px;background:#0b1016f2;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:min(420px,calc(100% - 24px));max-height:45%;overflow-y:auto}#mapinfo:empty{display:none}
-@media(max-width:600px){header nav{margin:0;width:100%;justify-content:space-between;order:3}#help{margin-left:auto}header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header a{padding:10px 2.5px;font-size:13px;white-space:nowrap;flex:none}}
+@media(max-width:600px){.idea.dk{grid-template-columns:56px minmax(0,1fr)}.idea.dk .bar{grid-column:1/-1}header nav{margin:0;width:100%;justify-content:space-between;order:3}#help{margin-left:auto}header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header a{padding:10px 2.5px;font-size:13px;white-space:nowrap;flex:none}}
 @media(max-width:900px){.dw{--tw:96px}.dpool{height:56vh}.deck{max-height:none}.dpool .hd{max-height:none}.f4{grid-template-columns:1fr 1fr}}
 
 /* stats */
@@ -367,14 +379,14 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=16"></script>
-<script src="deck.js?v=16"></script>
-<script src="report.js?v=16"></script>
-<script src="analysis.js?v=16"></script>
-<script src="public.js?v=16"></script>
-<script src="changelog.js?v=16"></script>
-<script src="cardle.js?v=16"></script>
-<script src="help.js?v=16"></script>
+<script src="app.js?v=17"></script>
+<script src="deck.js?v=17"></script>
+<script src="report.js?v=17"></script>
+<script src="analysis.js?v=17"></script>
+<script src="public.js?v=17"></script>
+<script src="changelog.js?v=17"></script>
+<script src="cardle.js?v=17"></script>
+<script src="help.js?v=17"></script>
 <script>boot()</script>
 </body>
 </html>

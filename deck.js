@@ -205,11 +205,12 @@ function showIdeas() {
 }
 function myDecks() {
   const a = Object.values(decks).sort((x, y) => y.u - x.u);
-  dialog(`<h2>My decks</h2>${a.map(d => `<div class="idea" style="grid-template-columns:56px minmax(0,1fr) auto">${art(listOf(d.cards).find(x => x.c.t === 'h')?.c || listOf(d.cards)[0]?.c)}<span><b>${esc(d.n)}</b><br><span class="mute small">${sum(listOf(d.cards))}/${SIZE} cards${d.id === D.id ? ', open now' : ''}</span></span><span class="bar"><button class="pri" data-o="${d.id}">Open</button><button data-x2="${d.id}">Delete</button></span></div>`).join('') || '<p class="mute">Decks save by themselves as you build them.</p>'}<div class="bar"><button data-new>New deck</button><button data-close>Close</button></div>`);
+  dialog(`<h2>My decks</h2>${a.map(d => `<div class="idea dk">${art(listOf(d.cards).find(x => x.c.t === 'h')?.c || listOf(d.cards)[0]?.c)}<span><b>${esc(d.n)}</b><br><span class="mute small">${sum(listOf(d.cards))}/${SIZE} cards${d.id === D.id ? ', open now' : ''}</span></span><span class="bar"><button class="pri" data-o="${d.id}">Open</button><button data-dup="${d.id}">Copy</button><button data-x2="${d.id}">Delete</button></span></div>`).join('') || '<p class="mute">Decks save by themselves as you build them.</p>'}<div class="bar"><button data-new>New deck</button><button data-close>Close</button></div>`);
   let sure = '';
   dlg.onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if ('new' in d) {dlg.close(); openDeck(blank()); deckDraw()} if (d.o) {dlg.close(); openDeck(decks[d.o])}
+    if (d.dup) {const s = decks[d.dup], c = {...s, id: uid(), n: (s.n + ' copy').slice(0, 60), u: Date.now(), cards: {...s.cards}}; decks[c.id] = c; if (!ls.set('decks', decks)) toast("Can't save in this browser. Use Share to keep a link."); myDecks()}
     if (d.x2) {if (sure !== d.x2) {sure = d.x2; b.textContent = 'Really delete?'; return} delete decks[d.x2]; ls.set('decks', decks); if (D.id === d.x2) {D = blank(); dhist = []; deckDraw()} myDecks()}
   };
 }
