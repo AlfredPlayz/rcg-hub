@@ -155,7 +155,12 @@ body.dragging{cursor:grabbing;user-select:none}
 .fxd{margin:8px 0 0;font-size:14px;line-height:1.45}.fxd ins{background:#1d6b2a;color:#fff;text-decoration:none;border-radius:3px;padding:0 2px}.fxd del{color:#ff8a80;opacity:.85}
 
 /* cardle */
-#cgform{margin:10px 0 16px}#cgq{flex:1;min-width:200px;font-size:17px}
+#cgform{margin:10px 0 16px}.cgbox{position:relative;flex:1;min-width:200px;display:flex}#cgq{flex:1;min-width:0;font-size:17px;padding-right:48px}
+#cgall{position:absolute;right:3px;top:3px;bottom:3px;width:42px;padding:0;font-size:18px;min-height:0}
+#cgsug{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);max-height:min(420px,60vh);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #000a}
+.cgo{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;padding:6px 10px;cursor:pointer;border-top:1px solid var(--line)}.cgo:first-child{border-top:0}
+.cgo .art{width:48px}.cgo b{font-size:16px}.cgo span{display:block;font-size:13px;color:var(--mute)}.cgo.on,.cgo:hover{background:var(--panel2)}
+#cgsug p{margin:0;padding:12px}
 .cgk.g{color:#4fd65f}.cgk.y{color:#f2c12e}
 #cgrows{overflow-x:auto}
 .cgr{display:grid;grid-template-columns:minmax(120px,1.6fr) repeat(4,minmax(54px,.7fr)) repeat(3,minmax(84px,1fr));gap:5px;margin-bottom:5px;min-width:700px}
@@ -332,7 +337,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
   <section id="v-cardle" hidden>
     <div class="bar"><h2 style="font-size:32px;margin-right:auto">Cardle</h2><span class="mute" id="cgmode"></span><button class="how" data-tour="cardle">How this works</button><button id="cgprac">Practice round</button></div>
     <p class="mute">Guess the card. After each guess, <b class="cgk g">green</b> is right, <b class="cgk y">yellow</b> is partly right, and the arrows say if the answer is higher or lower.</p>
-    <form id="cgform" class="bar"><input type="search" id="cgq" list="cgnames" autocomplete="off" aria-label="Card name"><datalist id="cgnames"></datalist><button class="pri">Guess</button><button type="button" id="cggive">Give up</button></form>
+    <form id="cgform" class="bar"><div class="cgbox"><input type="search" id="cgq" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cgsug" aria-autocomplete="list" aria-label="Card name"><button type="button" id="cgall" aria-label="Show all cards">▾</button><div id="cgsug" role="listbox" hidden></div></div><button class="pri">Guess</button><button type="button" id="cggive">Give up</button></form>
     <div id="cgwin"></div>
     <div id="cgrows"></div>
     <div class="cgclues" id="cgclue"></div>
@@ -355,14 +360,14 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=12"></script>
-<script src="deck.js?v=12"></script>
-<script src="report.js?v=12"></script>
-<script src="analysis.js?v=12"></script>
-<script src="public.js?v=12"></script>
-<script src="changelog.js?v=12"></script>
-<script src="cardle.js?v=12"></script>
-<script src="help.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="deck.js?v=13"></script>
+<script src="report.js?v=13"></script>
+<script src="analysis.js?v=13"></script>
+<script src="public.js?v=13"></script>
+<script src="changelog.js?v=13"></script>
+<script src="cardle.js?v=13"></script>
+<script src="help.js?v=13"></script>
 <script>boot()</script>
 </body>
 </html>

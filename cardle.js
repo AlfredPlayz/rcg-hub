@@ -54,8 +54,7 @@ function cardleDraw() {
   $('cgmode').innerHTML = cg.daily ? `Daily card #${today0() - CDAY0 + 1}` : 'Practice round';
   $('cgform').hidden = cg.done;
   $('cgq').placeholder = n ? 'Guess another card' : 'Type a card name';
-  $('cgnames').innerHTML = guessable().filter(c => !cg.g.includes(c.i)).map(c => `<option value="${esc(c.n)}">`).join('');
-  $('cgrows').innerHTML = !n ? '' : `<div class="cgr head"><span>Card</span>${COLS.map(c => `<span>${c[0]}</span>`).join('')}</div>` + [...cg.g].reverse().map(i => {
+  $('cgrows').innerHTML = `<div class="cgr head"><span>Card</span>${COLS.map(c => `<span>${c[0]}</span>`).join('')}</div>` + [...cg.g].reverse().map(i => {
     const c = BY[i]; return `<div class="cgr"><span data-hov="${i}" title="${esc(c.n)}">${art(c)}<b>${esc(c.n)}</b></span>${judge(c, a).map(r => `<span class="${r.mark}">${esc(r.show)}${r.dir ? `<i aria-label="${r.dir === '↑' ? 'higher' : 'lower'}">${r.dir}</i>` : ''}</span>`).join('')}</div>`;
   }).join('');
   const txt = (a.x || '').replace(new RegExp(a.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '???');
@@ -69,7 +68,31 @@ function cardleDraw() {
   if ($('cgmore')) $('cgmore').onclick = () => {startRound(false); cardleDraw()};
   if ($('cgday')) $('cgday').onclick = () => {startRound(true); cardleDraw()};
 }
+// Guess box: card rows with pictures while typing, or every card from the arrow button
+let sugAt = -1;
+function suggest(all) {
+  const q = $('cgq').value.trim().toLowerCase(), left = guessable().filter(c => !cg.g.includes(c.i));
+  const l = all ? left.sort((a, b) => a.n.localeCompare(b.n)) : !q ? [] : [...left.filter(c => c.n.toLowerCase().startsWith(q)), ...left.filter(c => !c.n.toLowerCase().startsWith(q) && c.n.toLowerCase().includes(q))].slice(0, 40);
+  const box = $('cgsug'); sugAt = -1;
+  box.hidden = !all && !q; $('cgq').setAttribute('aria-expanded', !box.hidden);
+  box.innerHTML = l.length ? l.map(c => `<div class="cgo" role="option" data-n="${esc(c.n)}">${art(c)}<div><b>${esc(c.n)}</b><span>${esc(statLine(c))}</span></div></div>`).join('') : '<p class="mute">No card called that.</p>';
+}
+const closeSug = () => {$('cgsug').hidden = true; $('cgq').setAttribute('aria-expanded', false)};
+function moveSug(d) {
+  const o = [...$('cgsug').querySelectorAll('.cgo')]; if ($('cgsug').hidden || !o.length) return;
+  sugAt = (sugAt + d + o.length) % o.length; o.forEach((e, k) => e.classList.toggle('on', k === sugAt)); o[sugAt].scrollIntoView({block: 'nearest'});
+}
+$('cgq').oninput = () => suggest(false);
+$('cgq').onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {e.preventDefault(); if ($('cgsug').hidden) suggest(true); moveSug(e.key === 'ArrowDown' ? 1 : -1)}
+  else if (e.key === 'Escape') closeSug();
+  else if (e.key === 'Enter' && sugAt >= 0) {e.preventDefault(); const o = $('cgsug').querySelectorAll('.cgo')[sugAt]; closeSug(); guess(o.dataset.n)}
+};
+$('cgall').onclick = () => {$('cgsug').hidden ? suggest(true) : closeSug(); $('cgq').focus()};
+$('cgsug').onclick = e => {const o = e.target.closest('.cgo'); if (o) {closeSug(); guess(o.dataset.n)}};
+addEventListener('pointerdown', e => {if (!e.target.closest?.('.cgbox')) closeSug()});
+
 function cardleView() {if (!cg || cg.daily && cg.ans !== dailyCard(today0())) startRound(!practice); cardleDraw()}
-$('cgform').onsubmit = e => {e.preventDefault(); guess($('cgq').value)};
+$('cgform').onsubmit = e => {e.preventDefault(); closeSug(); guess($('cgq').value)};
 $('cgprac').onclick = () => {startRound(false); cardleDraw()};
 $('cggive').onclick = () => {if (!confirm(cg.daily ? 'Give up today’s card? This ends your streak.' : 'Show the answer?')) return; cg.done = cg.gaveUp = true; saveRound(); cardleDraw()};
