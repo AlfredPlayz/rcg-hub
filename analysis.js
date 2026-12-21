@@ -1,29 +1,30 @@
 // ---------- analysis ----------
 const LET = DEF.map(d => d[0]), mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+const plain = () => CARDS.filter(c => !isVariant(c));       // no variants on this page or the map
 const aiTag = c => aiTier.has(c.i) ? `AI tier <b style="color:${COLORS[DEF[aiTier.get(c.i)][1]]}">${LET[aiTier.get(c.i)]}</b>` : 'Not rated yet';       // letter in its tier color
 const aiTier = new Map(), loadTiers = () => {if (!aiTier.size) for (const t of Object.values(PICKS)) t.forEach((a, k) => a.forEach(i => aiTier.set(i, k)))};
 const hbars = (rows, max = Math.max(1, ...rows.map(r => r[1]))) => rows.map(([n, v, note]) => `<div class="cr" title="${esc(n)}: ${v}"><span>${esc(n)}</span><div><i style="width:${v / max * 100}%;background:var(--acc)"></i></div><span class="mute">${esc(note ?? v)}</span></div>`).join('');
 const cardGrid = (a, note) => `<div class="cards">${a.map(x => `<div>${tile(x.c)}<small>${note(x)}</small></div>`).join('')}</div>`;
 let bodyAvg;       // cost: [average attack + health of units at that cost, how many units]
 function statGap(c) {
-  if (!bodyAvg) {bodyAvg = {}; for (const u of CARDS) if (u.t === 'u' && !u.rs) (bodyAvg[Math.min(costOf(u), 10)] ||= []).push((u.a || 0) + (u.h || 0)); for (const k in bodyAvg) bodyAvg[k] = mean(bodyAvg[k])}
+  if (!bodyAvg) {bodyAvg = {}; for (const u of plain()) if (u.t === 'u' && !u.rs) (bodyAvg[Math.min(costOf(u), 10)] ||= []).push((u.a || 0) + (u.h || 0)); for (const k in bodyAvg) bodyAvg[k] = mean(bodyAvg[k])}
   return (c.a || 0) + (c.h || 0) - bodyAvg[Math.min(costOf(c), 10)];
 }
 const gapsOf = a => [!a.some(c => c.t === 'h') && 'champion', !a.some(c => c.t === 'b') && 'battle soul', !a.some(c => c.t === 'u' && costOf(c) <= 2) && 'cheap units', !a.some(c => c.t === 'u' && costOf(c) >= 7) && 'big units', !a.some(c => c.t === 's') && 'spells', !a.some(c => c.t === 'e') && 'equips'].filter(Boolean);
 function classPicker(el, all, min) {
-  if (el.options.length) return; const n = {}; for (const c of CARDS) for (const k of c.cl || []) n[k] = (n[k] || 0) + 1;
+  if (el.options.length) return; const n = {}; for (const c of plain()) for (const k of c.cl || []) n[k] = (n[k] || 0) + 1;
   el.innerHTML = `<option value="">${all}</option>` + Object.keys(n).filter(k => n[k] >= min).sort().map(k => `<option value="${esc(k)}">${esc(k)} (${n[k]})</option>`).join('');
 }
 function analysisView() {
   loadTiers(); classPicker($('ac'), 'All classes', 5);
-  const cls = $('ac').value, P = CARDS.filter(c => !c.rs && (!cls || c.cl?.includes(cls))), M = P.filter(main), U = P.filter(c => c.t === 'u'), costs = Array(8).fill(0); for (const c of M) costs[bucket(c)]++;
+  const cls = $('ac').value, P = plain().filter(c => !c.rs && (!cls || c.cl?.includes(cls))), M = P.filter(main), U = P.filter(c => c.t === 'u'), costs = Array(8).fill(0); for (const c of M) costs[bucket(c)]++;
   const n = f => {const o = {}; for (const c of P) for (const k of f(c)) o[k] = (o[k] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1])};
   const gap = U.filter(c => costOf(c) < 11).map(c => ({c, g: statGap(c)})).sort((a, b) => b.g - a.g), k = cls ? 6 : 12, half = Math.min(k, Math.floor(gap.length / 2));
   const gapNote = x => `<b>${x.g > 0 ? '+' : '−'}${Math.abs(x.g).toFixed(1)} stats</b>${x.c.a ?? 0}/${x.c.h ?? 0} for ${costOf(x.c)}. ${aiTag(x.c)}`;
-  const top = META ? Object.entries(META.use).map(([i, v]) => ({c: BY[i], v})).filter(x => x.c && !x.c.hid && main(x.c) && (!cls || x.c.cl?.includes(cls))).sort((a, b) => b.v - a.v).slice(0, k) : [];
+  const top = META ? Object.entries(META.use).map(([i, v]) => ({c: BY[i], v})).filter(x => x.c && !x.c.hid && !isVariant(x.c) && main(x.c) && (!cls || x.c.cl?.includes(cls))).sort((a, b) => b.v - a.v).slice(0, k) : [];
   loadRates(); const mine = new Map(); for (const l of Object.values(lists).sort((a, b) => a.u - b.u)) if (l.tiers.length > 1) l.tiers.forEach((t, j) => t.cards.forEach(i => mine.set(i, [j / (l.tiers.length - 1), t.n])));
   const differ = P.filter(c => mine.has(c.i) && aiTier.has(c.i)).map(c => ({c, d: Math.abs(mine.get(c.i)[0] - aiTier.get(c.i) / 5)})).filter(x => x.d >= .4).sort((a, b) => b.d - a.d).slice(0, k);
-  const C = {}; for (const c of CARDS) if (!c.rs) for (const q of realCls(c)) (C[q] ||= []).push(c);
+  const C = {}; for (const c of plain()) if (!c.rs) for (const q of realCls(c)) (C[q] ||= []).push(c);
   $('abody').innerHTML = `
     <div class="kp"><div><b>${P.length}</b>cards</div><div><b>${mean(M.map(costOf)).toFixed(1)}</b>average cost</div><div><b>${U.length ? mean(U.map(c => c.a || 0)).toFixed(1) + ' / ' + mean(U.map(c => c.h || 0)).toFixed(1) : 'None'}</b>average unit</div><div><b>${cls ? gapsOf(P).length || 'None' : Object.keys(C).length}</b>${cls ? 'gaps' + (gapsOf(P).length ? ': no ' + gapsOf(P).join(', ') : '') : 'classes'}</div></div>
     <div class="ag">
@@ -51,9 +52,9 @@ function makeGraph() {
   const add = (id, o) => ns.get(id) || (ns.set(id, {id, x: 0, y: 0, vx: 0, vy: 0, d: 0, to: new Set(), ...o}), ns.get(id));
   const join = (a, b, w) => {const k = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id; if (a === b || seen.has(k)) return; seen.add(k); es.push({a, b, w}); a.d++; b.d++; a.to.add(b); b.to.add(a)};
   const inC = c => !cls || c.cl?.includes(cls);
-  for (const c of CARDS) for (const i of c.l || []) if (BY[i]?.s && (inC(c) || inC(BY[i]))) join(add(c.i, {c}), add(i, {c: BY[i]}), 1);
-  const size = classSizes(CARDS);
-  if (hubs || cls) for (const c of CARDS) if (!c.rs) for (const q of realCls(c)) if (cls ? q === cls && inC(c) : size[q] >= 5) join(add(c.i, {c}), add('#' + q, {hub: q}), 0);
+  for (const c of plain()) for (const i of c.l || []) if (BY[i]?.s && !isVariant(BY[i]) && (inC(c) || inC(BY[i]))) join(add(c.i, {c}), add(i, {c: BY[i]}), 1);
+  const size = classSizes(plain());
+  if (hubs || cls) for (const c of plain()) if (!c.rs) for (const q of realCls(c)) if (cls ? q === cls && inC(c) : size[q] >= 5) join(add(c.i, {c}), add('#' + q, {hub: q}), 0);
   G = {n: [...ns.values()], e: es};
   G.n.forEach((v, k) => {const r = 16 * Math.sqrt(k), t = k * 2.4; v.x = r * Math.cos(t); v.y = r * Math.sin(t); v.r = v.hub ? 10 + Math.sqrt(v.d) * 1.6 : Math.min(16, 5 + Math.sqrt(v.d) * 1.8)});
   pick = over = fly = before = null; heat = 1; for (let k = 0; k < 60; k++) step(); fitMap(); info();
@@ -127,7 +128,7 @@ const at = (x, y) => {const r = cvs.getBoundingClientRect(); return [(x - r.left
 const hit = (x, y) => {const [a, b] = at(x, y); let m = null, md = 1e9; for (const v of G.n) {const d = Math.hypot(v.x - a, v.y - b) - v.r; if (d < 14 / cam.k && d < md) {m = v; md = d}} return m};
 function zoom(x, y, f) {fly = null; const [a, b] = at(x, y); cam.k = Math.max(.08, Math.min(6, cam.k * f)); const [c, d] = at(x, y); cam.x += a - c; cam.y += b - d; wake()}
 function mapView() {
-  classPicker($('mc'), 'Every class', 2); if (!$('mqs').children.length) $('mqs').innerHTML = [...new Set(CARDS.map(c => c.n))].sort().map(n => `<option value="${esc(n)}">`).join('');
+  classPicker($('mc'), 'Every class', 2); if (!$('mqs').children.length) $('mqs').innerHTML = [...new Set(plain().map(c => c.n))].sort().map(n => `<option value="${esc(n)}">`).join('');
   if (!pics.length) for (const s of new Set(Object.values(BY).map(c => c.s?.[0]))) if (s != null) {pics[s] = 1; mapArt(s)}
   if (!G) makeGraph(); wake();
 }

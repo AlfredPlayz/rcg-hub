@@ -245,11 +245,12 @@ except Exception as e: print('Packs skipped:', e)
 
 # Cards in top players' public decks. Only totals are stored, never who plays what.
 use, decks, players = collections.Counter(), 0, 0
+normal = {r['i']: r['v'] for r in keep if r.get('v') and 'Variant' in r.get('cl', [])}       # a variant counts as the card it is a version of
 try:
     for p in json.loads(get(API + '/leaderboard/0')):
         got = [d for d in json.loads(get(f"{API}/deck/{urllib.request.quote(p['user'])}")) if sum((d.get('cards') or {}).values()) == 42]
         players += bool(got); decks += len(got); time.sleep(.5)
-        for d in got: use.update(i for i in d['cards'] if i in seen)
+        for d in got: use.update({normal.get(i, i) for i in d['cards'] if i in seen})
     if decks: write('meta.json', {'players': players, 'decks': decks, 'use': dict(sorted(use.items()))})
 except Exception as e: print('Top player decks skipped:', e)
 print(len(playable), 'playable,', len(keep) - len(playable), 'tokens,', len(dirty), 'new pictures,', len(log), 'card changes,', decks, 'top decks from', players, 'players')
