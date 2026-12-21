@@ -5,8 +5,9 @@ const touch = matchMedia('(hover:none)').matches;
 const TOURS = {
   home: {tab: null, steps: [
     {at: 'header a[href="#start"]', say: 'Rank cards here.'}, {at: 'header a[href="#deck"]', say: 'Build decks here.'},
-    {at: 'header a[href="#analysis"]', say: 'Stats and the card map.'}, {at: 'header a[href="#public"]', say: "See other people's lists."}],
-    next: ['start', 'deck', 'import', 'export', 'analysis', 'map', 'public']},
+    {at: 'header a[href="#analysis"]', say: 'Stats and the card map.'}, {at: 'header a[href="#changelog"]', say: 'Buffs, nerfs and new cards.'},
+    {at: 'header a[href="#cardle"]', say: 'Guess the daily card.'}, {at: 'header a[href="#public"]', say: "See other people's lists."}],
+    next: ['start', 'deck', 'import', 'export', 'analysis', 'map', 'changelog', 'cardle', 'public']},
   start: {tab: 'start', name: 'Tier lists', steps: [
     {at: '#tpls .tpl', say: 'Pick what to rank. Click this one.', click: 1},
     {at: () => document.body.classList.contains('dragging') ? $('tiers') : document.querySelector('#pool .t'), say: touch ? 'Hold this card, then drag it into a tier.' : 'Drag this card into a tier.', done: () => ranked(L) > 0, skip: () => move([poolShown()[0].i], 0)},
@@ -44,7 +45,17 @@ const TOURS = {
     {at: '#mapbox', top: 1, say: 'Every dot is a card or class. Click one!', done: () => pick, skip: () => focusOn(G.n.find(v => v.hub)), wait: 900},
     {at: '#mapbox', top: 1, say: 'Scroll to zoom. Drag to move.', free: 1},
     {at: '#mapbox', top: 1, say: 'Click empty space to go back.', start: () => pick || focusOn(G.n.find(v => v.hub)), done: () => !pick, skip: () => focusOn(null)},
-    {at: '#mq', say: 'Find any card by name.'}], next: ['public']},
+    {at: '#mq', say: 'Find any card by name.'}], next: ['changelog']},
+  changelog: {tab: 'changelog', name: 'Changelog', start: () => {$('lgk').value = $('lgq').value = ''}, steps: [
+    {at: '#lgsum', say: 'Green arrow is a buff. Red arrow is a nerf.'},
+    {at: '#lgbody .chg', say: 'Each change shows the old and new numbers or words.', off: () => !CHANGES.length},
+    {at: '#lgbody details:not([open]) summary', say: 'Older days are folded. Click one to open it.', off: () => new Set(CHANGES.map(x => x.d)).size < 2},
+    {at: '#lgk', say: 'Show only buffs, nerfs or new cards.'}], next: ['cardle']},
+  cardle: {tab: 'cardle', name: 'Cardle', start: () => {cg = null}, steps: [
+    {at: '#cgform', say: 'Type any card name, then press Enter.', done: () => cg?.g.length, skip: () => guess(guessable()[0].n), allow: '#cgform *'},
+    {at: '#cgrows .cgr:nth-child(2)', say: 'Green is right. Yellow is close. Arrows: higher or lower.'},
+    {at: '#cgclue', say: 'More guesses unlock a picture and the effect.'},
+    {at: '#cgprac', say: 'Play extra rounds here. The daily card is the same for everyone.'}], next: ['public']},
   public: {tab: 'public', name: 'Public', steps: [
     {at: '#picks a', say: 'Click View to look at a list.', click: 1}, {at: '#v-view [data-copy]', say: 'This saves your own copy to change.'},
     {at: '#v-view a[href="#public"]', say: 'Go back.', click: 1}, {at: '#comm', say: "Players' lists show up here. Add yours with Share, then Submit to Public."}], next: ['home']},
@@ -54,7 +65,7 @@ const shade = $('shade'), tip = $('tip'), findAt = s => typeof s.at === 'string'
 const ARROW = '<svg class="arr" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 20H26v17H14V20H4z"/></svg>';
 function tour(key) {
   if (T) endTour(true); dlg.close(); closePop();
-  T = {key, steps: TOURS[key].steps.filter(s => !s.off), k: -1, keep: {lists: {...lists}, L, hist, decks: {...decks}, D, dhist, lastWiz, own: dopt.own}}; practice = true; ls.set('toured', 1);
+  T = {key, steps: TOURS[key].steps.filter(s => !(typeof s.off === 'function' ? s.off() : s.off)), k: -1, keep: {lists: {...lists}, L, hist, decks: {...decks}, D, dhist, lastWiz, own: dopt.own}}; practice = true; ls.set('toured', 1);
   if (TOURS[key].tab) go(TOURS[key].tab); TOURS[key].start?.(); if (TOURS[key].tab) route();
   T.timer = setInterval(place, 80); stepTo(0);
 }
@@ -90,7 +101,7 @@ function finish() {
 }
 function endTour(quiet) {       // practice lists and decks go away, the player's own come back
   if (!T) return; clearInterval(T.timer); const k = T.keep, tab = TOURS[T.key].tab; T = null; practice = false; shade.hidden = tip.hidden = true; dlg.close(); document.body.append(shade, tip);
-  ({lists, L, hist, decks, D, dhist, lastWiz} = k); dopt.own = k.own; if (tab === 'map') focusOn(null); if (tab === 'analysis') $('ac').value = ''; if (L) filters(); if (quiet) return;
+  ({lists, L, hist, decks, D, dhist, lastWiz} = k); dopt.own = k.own; if (tab === 'map') focusOn(null); if (tab === 'analysis') $('ac').value = ''; if (tab === 'cardle') cg = null; if (L) filters(); if (quiet) return;
   const v = tab || location.hash.slice(1); location.hash === '#' + v ? route() : go(v || 'start');
 }
 const usable = t => T && (tip.contains(t) || T.steps[T.k] && (findAt(T.steps[T.k])?.contains(t) || T.steps[T.k].allow && t.closest?.(T.steps[T.k].allow)));

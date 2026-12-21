@@ -86,7 +86,7 @@ function open(l) {L = l; lists[l.id] = l; hist = []; sel.clear(); Object.assign(
 
 // ---------- views ----------
 const go = v => {if (location.hash === '#' + v) route(); else location.hash = v};
-const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', analysis: 'analysis', map: 'analysis', public: 'public', view: 'public'};   // view: its tab
+const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', analysis: 'analysis', map: 'analysis', public: 'public', view: 'public', changelog: 'changelog', cardle: 'cardle'};   // view: its tab
 function route() {
   let v = location.hash.slice(1);
   if (v.startsWith('i=')) {history.replaceState(null, '', '#deck'); route(); return syncDialog(v.slice(2))}
@@ -96,7 +96,7 @@ function route() {
   for (const k of Object.keys(VIEWS)) $('v-' + k).hidden = k !== v;
   for (const a of document.querySelectorAll('header a')) a.toggleAttribute('aria-current', a.hash === '#' + VIEWS[v]);
   closePop(); sel.clear(); selbar(); hov = null;
-  ({start, list: render, rate: rateStart, deck: deckView, analysis: analysisView, map: mapView, public: publicView, view: () => viewShared(shared)})[v]();
+  ({start, list: render, rate: rateStart, deck: deckView, analysis: analysisView, map: mapView, public: publicView, view: () => viewShared(shared), changelog: changelogView, cardle: cardleView})[v]();
 }
 
 // ---------- share links: 4 characters per card, everything inside the link itself ----------

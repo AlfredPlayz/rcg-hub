@@ -1,5 +1,6 @@
 // ---------- analysis ----------
 const LET = DEF.map(d => d[0]), mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+const aiTag = c => aiTier.has(c.i) ? `AI tier <b style="color:${COLORS[DEF[aiTier.get(c.i)][1]]}">${LET[aiTier.get(c.i)]}</b>` : 'Not rated yet';       // letter in its tier color
 const aiTier = new Map(), loadTiers = () => {if (!aiTier.size) for (const t of Object.values(PICKS)) t.forEach((a, k) => a.forEach(i => aiTier.set(i, k)))};
 const hbars = (rows, max = Math.max(1, ...rows.map(r => r[1]))) => rows.map(([n, v, note]) => `<div class="cr" title="${esc(n)}: ${v}"><span>${esc(n)}</span><div><i style="width:${v / max * 100}%;background:var(--acc)"></i></div><span class="mute">${esc(note ?? v)}</span></div>`).join('');
 const cardGrid = (a, note) => `<div class="cards">${a.map(x => `<div>${tile(x.c)}<small>${note(x)}</small></div>`).join('')}</div>`;
@@ -18,12 +19,11 @@ function analysisView() {
   const cls = $('ac').value, P = CARDS.filter(c => !c.rs && (!cls || c.cl?.includes(cls))), M = P.filter(main), U = P.filter(c => c.t === 'u'), costs = Array(8).fill(0); for (const c of M) costs[bucket(c)]++;
   const n = f => {const o = {}; for (const c of P) for (const k of f(c)) o[k] = (o[k] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1])};
   const gap = U.filter(c => costOf(c) < 11).map(c => ({c, g: statGap(c)})).sort((a, b) => b.g - a.g), k = cls ? 6 : 12, half = Math.min(k, Math.floor(gap.length / 2));
-  const gapNote = x => `<b>${x.g > 0 ? '+' : '−'}${Math.abs(x.g).toFixed(1)} stats</b>${x.c.a ?? 0}/${x.c.h ?? 0} for ${costOf(x.c)}. ${aiTier.has(x.c.i) ? 'AI tier ' + LET[aiTier.get(x.c.i)] : 'Not rated yet'}`;
+  const gapNote = x => `<b>${x.g > 0 ? '+' : '−'}${Math.abs(x.g).toFixed(1)} stats</b>${x.c.a ?? 0}/${x.c.h ?? 0} for ${costOf(x.c)}. ${aiTag(x.c)}`;
   const top = META ? Object.entries(META.use).map(([i, v]) => ({c: BY[i], v})).filter(x => x.c && !x.c.hid && main(x.c) && (!cls || x.c.cl?.includes(cls))).sort((a, b) => b.v - a.v).slice(0, k) : [];
   loadRates(); const mine = new Map(); for (const l of Object.values(lists).sort((a, b) => a.u - b.u)) if (l.tiers.length > 1) l.tiers.forEach((t, j) => t.cards.forEach(i => mine.set(i, [j / (l.tiers.length - 1), t.n])));
   const differ = P.filter(c => mine.has(c.i) && aiTier.has(c.i)).map(c => ({c, d: Math.abs(mine.get(c.i)[0] - aiTier.get(c.i) / 5)})).filter(x => x.d >= .4).sort((a, b) => b.d - a.d).slice(0, k);
   const C = {}; for (const c of CARDS) if (!c.rs) for (const q of realCls(c)) (C[q] ||= []).push(c);
-  const news = CHANGES.filter(x => BY[x.i] || x.k === 'removed').slice(0, 12), F = {n: 'name', c: 'cost', a: 'attack', h: 'health', x: 'text'};
   $('abody').innerHTML = `
     <div class="kp"><div><b>${P.length}</b>cards</div><div><b>${mean(M.map(costOf)).toFixed(1)}</b>average cost</div><div><b>${U.length ? mean(U.map(c => c.a || 0)).toFixed(1) + ' / ' + mean(U.map(c => c.h || 0)).toFixed(1) : 'None'}</b>average unit</div><div><b>${cls ? gapsOf(P).length || 'None' : Object.keys(C).length}</b>${cls ? 'gaps' + (gapsOf(P).length ? ': no ' + gapsOf(P).join(', ') : '') : 'classes'}</div></div>
     <div class="ag">
@@ -32,10 +32,9 @@ function analysisView() {
       <div class="stats"><h2>What cards reward</h2>${hbars(n(c => [...new Set((c.k || []).map(q => q.startsWith('class:') ? q.slice(6) + ' cards' : LEGACY[q] ? 'Legacy' : MECH[q]).filter(Boolean))]).slice(0, 14)) || '<p class="mute">None here.</p>'}</div>
       ${half ? `<div class="stats wide"><h2>Most stats for their cost</h2><p class="mute small" style="margin-bottom:10px">Attack plus health against the average unit at the same cost. It ignores effects, so some of these pay for it with a drawback.</p>${cardGrid(gap.slice(0, half), gapNote)}</div>
       <div class="stats wide"><h2>Fewest stats for their cost</h2><p class="mute small" style="margin-bottom:10px">A low number is fine when the effect is strong. The ones with a low tier too are the likely buffs.</p>${cardGrid(gap.slice(-half).reverse(), gapNote)}</div>` : ''}
-      ${top.length ? `<div class="stats wide"><h2>Most used by top players</h2><p class="mute small" style="margin-bottom:10px">From ${META.decks} public decks by ${META.players} players on the Dulst leaderboard, so treat it as a hint.</p>${cardGrid(top, x => `<b>${x.v} of ${META.decks} decks</b>${aiTier.has(x.c.i) ? 'AI tier ' + LET[aiTier.get(x.c.i)] : 'Not rated yet'}`)}</div>` : ''}
+      ${top.length ? `<div class="stats wide"><h2>Most used by top players</h2><p class="mute small" style="margin-bottom:10px">From ${META.decks} public decks by ${META.players} players on the Dulst leaderboard, so treat it as a hint.</p>${cardGrid(top, x => `<b>${x.v} of ${META.decks} decks</b>${aiTag(x.c)}`)}</div>` : ''}
       ${differ.length ? `<div class="stats wide"><h2>Where you and the AI disagree</h2>${cardGrid(differ, x => `<b>You: ${esc(mine.get(x.c.i)[1])}</b>AI: ${LET[aiTier.get(x.c.i)]}`)}</div>` : ''}
       ${cls ? '' : `<div class="stats wide"><h2>Classes</h2><p class="mute small">Classes with 8 or more cards. Average tier is from AI Analysis.</p><div class="tw"><table><thead><tr><th>Class</th><th>Cards</th><th>Units</th><th>Spells</th><th>Equips</th><th>Average cost</th><th>Average tier</th><th>Missing</th></tr></thead><tbody>${Object.entries(C).filter(x => x[1].length >= 8).sort((a, b) => b[1].length - a[1].length).map(([q, a]) => {const r = a.filter(c => aiTier.has(c.i)).map(c => aiTier.get(c.i)); return `<tr><td><button data-cls="${esc(q)}">${esc(q)}</button></td><td>${a.length}</td>${[...'use'].map(t => `<td>${a.filter(c => c.t === t).length}</td>`).join('')}<td>${mean(a.filter(main).map(costOf)).toFixed(1)}</td><td>${r.length ? LET[Math.round(mean(r))] : ''}</td><td class="mute">${gapsOf(a).join(', ') || 'Nothing'}</td></tr>`}).join('')}</tbody></table></div></div>`}
-      ${news.length ? `<div class="stats wide"><h2>Latest card changes</h2>${news.map(x => `<p class="small" style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(x.n)}</b> ${x.k === 'changed' ? Object.entries(x.f).map(([q, [a, b]]) => q === 'x' ? 'new text' : `${F[q]} ${esc(a ?? 'none')} to ${esc(b ?? 'none')}`).join(', ') : x.k} <span class="mute">${esc(x.d)}</span></p>`).join('')}</div>` : ''}
     </div><p class="mute small" style="margin-top:14px">Cards last changed here on ${esc(BUILT)}. The site checks Dulst once a day.</p>`;
 }
 $('ac').onchange = analysisView;

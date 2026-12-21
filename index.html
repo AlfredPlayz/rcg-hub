@@ -145,6 +145,29 @@ body.dragging{cursor:grabbing;user-select:none}
 .dc[style*="#1f6bff"] .ft span,.small span[style*="color:#1f6bff"]{-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
 @media(prefers-reduced-motion:reduce){.t .art::after,.ft span,.mix span,.small span{animation:none!important}}
 
+/* changelog */
+.lgsum{margin:6px 0 4px}.lgsum div{display:flex;flex-direction:column;align-items:flex-start}
+.ico{display:inline-grid;width:34px;height:34px;flex:none}.ico svg{width:100%;height:100%}.ico.big{width:46px;height:46px}.ico .two{display:grid;grid-template-columns:1fr 1fr}
+.lgd{border-top:1px solid var(--line)}.lgd summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style-position:outside;padding:4px 0}.lgd summary h3{display:inline;margin:10px 0}
+.chg{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.kd{font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:#333;margin-left:6px}.kd.buff{background:#1d7a1d}.kd.nerf{background:#a3201a}.kd.mixed{background:#7a5a1d}.kd.rework{background:#1f4fb3}.kd.new{background:#9a7400}
+.cs{display:inline-block;margin:6px 8px 0 0;padding:2px 8px;border-radius:6px;background:var(--panel2);font-size:14px}.cs.up{color:#5fef5f}.cs.dn{color:#ff6a5f}
+.fxd{margin:8px 0 0;font-size:14px;line-height:1.45}.fxd ins{background:#1d6b2a;color:#fff;text-decoration:none;border-radius:3px;padding:0 2px}.fxd del{color:#ff8a80;opacity:.85}
+
+/* cardle */
+#cgform{margin:10px 0 16px}#cgq{flex:1;min-width:200px;font-size:17px}
+.cgk.g{color:#4fd65f}.cgk.y{color:#f2c12e}
+#cgrows{overflow-x:auto}
+.cgr{display:grid;grid-template-columns:minmax(120px,1.6fr) repeat(4,minmax(54px,.7fr)) repeat(3,minmax(84px,1fr));gap:5px;margin-bottom:5px;min-width:700px}
+.cgr span{display:grid;place-items:center;text-align:center;padding:6px 4px;border-radius:7px;font-size:14px;font-weight:600;min-height:56px;background:var(--panel2);position:relative;word-break:break-word}
+.cgr.head span{min-height:0;background:none;color:var(--mute);font-weight:400;padding:2px}
+.cgr span:first-child{grid-template-columns:42px 1fr;justify-items:start;text-align:left;gap:8px}.cgr .art{width:42px}
+.cgr .g{background:#1f8a35}.cgr .y{background:#b08a10}.cgr .r{background:#9c2a24}
+.cgr i{font-style:normal;font-size:20px;line-height:1;opacity:.9}
+.cgclues{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}.cgc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.cgc h3{margin:0 0 8px}.cgpic{width:220px;max-width:100%;border-radius:8px;overflow:hidden;transition:filter .4s}.cgpic .big{aspect-ratio:300/372;background-repeat:no-repeat}
+.cgend{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin-bottom:18px}.cgend .kp{margin:10px 0;grid-template-columns:repeat(3,minmax(90px,1fr))}
+
 /* tour */
 #shade{position:fixed;z-index:42;pointer-events:none;border-radius:12px;border:3px solid var(--cyan);box-shadow:0 0 0 200vmax #000000c4,0 0 26px 4px var(--acc);transition:left .18s,top .18s,width .18s,height .18s}
 #shade.nudge{animation:nudge .3s}@keyframes nudge{50%{scale:1.04}}
@@ -170,7 +193,7 @@ button.how{border-color:var(--acc);color:var(--cyan)}
 #mapbox{position:relative;height:calc(100vh - 230px);min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#07090c}
 #map{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #mapinfo{position:absolute;left:12px;bottom:12px;background:#0b1016f2;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:min(420px,calc(100% - 24px));max-height:45%;overflow-y:auto}#mapinfo:empty{display:none}
-@media(max-width:600px){header nav{margin:0;width:100%;justify-content:space-between;order:3}#help{margin-left:auto}header a{padding:10px 7px;font-size:15px}}
+@media(max-width:600px){header nav{margin:0;width:100%;justify-content:space-between;order:3}#help{margin-left:auto}header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header a{padding:10px 2.5px;font-size:13px;white-space:nowrap;flex:none}}
 @media(max-width:900px){.dw{--tw:96px}.dpool{height:56vh}.deck{max-height:none}.dpool .hd{max-height:none}.f4{grid-template-columns:1fr 1fr}}
 
 /* stats */
@@ -233,7 +256,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 </style>
 </head>
 <body>
-<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#analysis">Analysis</a><a href="#public">Public</a></nav><button id="help">Help</button></div></header>
+<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#analysis">Analysis</a><a href="#changelog">Changelog</a><a href="#cardle">Cardle</a><a href="#public">Public</a></nav><button id="help">Help</button></div></header>
 <main>
   <section id="v-start">
     <div id="savedbox" hidden><h2 style="font-size:28px">Your tier lists</h2><div class="saved" id="saved"></div></div>
@@ -297,6 +320,24 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
     <p class="mute small" style="margin-top:10px">Bright lines join cards that name each other in their effects, and faint lines join a card to its class. Drag to move, scroll or pinch to zoom. Click a dot to zoom in on its links, click empty space to go back, and right-click a card to read it.</p>
   </section>
 
+  <section id="v-changelog" hidden>
+    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Changelog</h2><button class="how" data-tour="changelog">How this works</button>
+      <select id="lgk" aria-label="Show"><option value="">All changes</option><option value="buff">Buffs</option><option value="nerf">Nerfs</option><option value="rework">Effect changes</option><option value="new">New cards</option><option value="removed">Removed</option></select>
+      <input type="search" id="lgq" placeholder="Find a card" aria-label="Find a card"></div>
+    <div class="kp lgsum" id="lgsum"></div>
+    <div id="lgbody"></div>
+    <p class="mute small" style="margin-top:14px">The site checks Dulst once a day and logs what changed. Cost, ATK, HP and rarity changes count as buffs or nerfs. Changes to the effect text can't be judged automatically, so they show as effect changes with the old and new words.</p>
+  </section>
+
+  <section id="v-cardle" hidden>
+    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Cardle</h2><span class="mute" id="cgmode"></span><button class="how" data-tour="cardle">How this works</button><button id="cgprac">Practice round</button></div>
+    <p class="mute">Guess the card. After each guess, <b class="cgk g">green</b> is right, <b class="cgk y">yellow</b> is partly right, and the arrows say if the answer is higher or lower.</p>
+    <form id="cgform" class="bar"><input type="search" id="cgq" list="cgnames" autocomplete="off" aria-label="Card name"><datalist id="cgnames"></datalist><button class="pri">Guess</button><button type="button" id="cggive">Give up</button></form>
+    <div id="cgwin"></div>
+    <div id="cgrows"></div>
+    <div class="cgclues" id="cgclue"></div>
+  </section>
+
   <section id="v-view" hidden></section>
 
   <section id="v-public" hidden>
@@ -314,12 +355,14 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=11"></script>
-<script src="deck.js?v=11"></script>
-<script src="report.js?v=11"></script>
-<script src="analysis.js?v=11"></script>
-<script src="public.js?v=11"></script>
-<script src="help.js?v=11"></script>
+<script src="app.js?v=12"></script>
+<script src="deck.js?v=12"></script>
+<script src="report.js?v=12"></script>
+<script src="analysis.js?v=12"></script>
+<script src="public.js?v=12"></script>
+<script src="changelog.js?v=12"></script>
+<script src="cardle.js?v=12"></script>
+<script src="help.js?v=12"></script>
 <script>boot()</script>
 </body>
 </html>

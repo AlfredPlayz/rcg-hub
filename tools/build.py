@@ -221,10 +221,10 @@ if old['cards'] and 'g' in {k for c in old['cards'] for k in c}:
     was = {c['i']: c for c in old['cards'] if 'hid' not in c}; now = {c['i']: c for c in keep if 'hid' not in c}
     for i, c in now.items():
         if i not in was: log.append({'d': today, 'i': i, 'n': c['n'], 'k': 'new'}); continue
-        f = {k: [was[i].get(k), c.get(k)] for k in ('n', 'c', 'a', 'h', 'x') if was[i].get(k) != c.get(k)}
+        f = {k: [was[i].get(k), c.get(k)] for k in ('n', 'c', 'a', 'h', 'x', 'r', 't', 'p') if was[i].get(k) != c.get(k)}
         if f: log.append({'d': today, 'i': i, 'n': c['n'], 'k': 'changed', 'f': f})
     log += [{'d': today, 'i': i, 'n': c['n'], 'k': 'removed'} for i, c in was.items() if i not in now]
-if log or not os.path.exists('changes.json'): write('changes.json', (log + read('changes.json', []))[:200])
+if log or not os.path.exists('changes.json'): write('changes.json', (log + read('changes.json', []))[:3000])
 
 gl = {k: [label(k), v['help']] for k, v in help_.items() if v.get('help')}
 for k in KEYS: gl.setdefault(k, [label(k), ''])
