@@ -1,6 +1,6 @@
 // ---------- public tab: AI lists, plus GitHub issues the owner has labelled "approved" ----------
 let comm = null;
-const aiLists = () => Object.entries(PICKS).map(([t, a]) => {const l = newList('t:' + t, true); l.n = `AI Analysis: ${PLURAL[t]}`; l.tiers.forEach((x, k) => x.cards = [...a[k]]); return {...readCode(listCode(l)), title: PLURAL[t]}});
+const aiLists = () => Object.entries(PICKS).map(([t, a]) => {const l = newList('t:' + t, true); l.n = `AI Analysis: ${PLURAL[t]}`; l.tiers.forEach((x, k) => x.cards = a[k].filter(i => BY[i] && !isVariant(BY[i]))); return {...readCode(listCode(l)), title: PLURAL[t]}});
 const mine = x => x.list ? lists[x.list.id] : decks[x.deck.id];       // the copy already made from this link, if any
 const copyBtn = x => x.locked ? '<span class="mute small">View only</span>' : `<button data-copy="${esc(x.code)}">${mine(x) ? 'Open my copy' : 'Make a copy'}</button>`;
 function takeCopy(code) {const x = readCode(code); if (!x || x.locked) return; if (x.deck) openDeck(mine(x) || x.deck); else if (mine(x)) open(mine(x)); else {open(x.list); save()}}

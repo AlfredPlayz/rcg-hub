@@ -56,6 +56,7 @@ function face(c, max = 99) {
 
 // ---------- lists ----------
 const tplOf = id => TPL.find(t => t.id === id) || TPL[0];
+const isVariant = c => !!c.cl?.includes('Variant');       // alternate versions of a card: fine in decks, left out of tier lists and Cardle
 const base = l => tplOf(l.tpl).cards.filter(c => !l.skip || !c.rs);
 function norm(o) {       // saved, synced or pasted data: keep only what is valid
   if (!o || !Array.isArray(o.tiers)) return null;
@@ -136,7 +137,7 @@ function start() {
     <div class="bar"><button class="pri" data-open="${l.id}">Open</button><button data-dup="${l.id}">Duplicate</button><button data-del="${l.id}">Delete</button></div></div>`}).join('');
   const skip = $('skip').checked, box = t => {const a = t.cards.filter(c => !skip || !c.rs), top = [...a].sort((x, y) => (y.r || 0) - (x.r || 0)).slice(0, 3);
     return a.length ? `<button class="tpl" data-tpl="${esc(t.id)}"><div class="fan">${top.map(art).join('')}</div><b>${esc(t.n)}</b><span class="mute small">${a.length} cards</span></button>` : ''};
-  $('tpls').innerHTML = `<div class="tpls">${TPL.filter(t => t.id[0] !== 'c').map(box).join('')}</div><h2 style="font-size:24px">By class</h2><div class="tpls">${TPL.filter(t => t.id[0] === 'c').map(box).join('')}</div>`;
+  $('tpls').innerHTML = `<div class="tpls">${TPL.filter(t => t.id[0] !== 'c').map(box).join('')}</div><h2 style="font-size:24px">By class</h2><div class="tpls">${TPL.filter(t => t.id[0] === 'c' && t.cards.length >= 8).map(box).join('')}</div>`;
 }
 function filters() {
   const a = base(L), uniq = f => [...new Set(a.flatMap(f))], o = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
@@ -402,9 +403,10 @@ async function load() {
   const no = new Set(['source', 'reqsource', 'power', 'class', 'type', 'title', 'cost', 'health', 'atk', 'rarity', 'count', 'counter', 'name']), names = Object.entries(KW).filter(([k, v]) => v[1] && !no.has(k.toLowerCase())).map(x => x[1][0].replace(/[^\w -]/g, '')).sort((a, b) => b.length - a.length);
   KWRE = new RegExp('\\b(' + names.join('|') + ')\\b', 'g');
   const n = {}; for (const c of CARDS) for (const k of c.cl || []) n[k] = (n[k] || 0) + 1;
-  TPL = [...'hbuse'].map(t => ({id: 't:' + t, n: PLURAL[t], cards: CARDS.filter(c => c.t === t)}));
-  TPL.push({id: 'x', n: 'Exclusives', cards: CARDS.filter(c => c.r === 0)}, {id: 'all', n: 'Every card', cards: CARDS});
-  for (const k of Object.keys(n).filter(k => n[k] >= 8 && k !== 'Variant').sort((a, b) => n[b] - n[a])) TPL.push({id: 'c:' + k, n: k, cards: CARDS.filter(c => c.cl?.includes(k))});
+  const R = CARDS.filter(c => !isVariant(c));
+  TPL = [...'hbuse'].map(t => ({id: 't:' + t, n: PLURAL[t], cards: R.filter(c => c.t === t)}));
+  TPL.push({id: 'x', n: 'Exclusives', cards: R.filter(c => c.r === 0)}, {id: 'all', n: 'Every card', cards: R});
+  for (const k of Object.keys(n).filter(k => n[k] >= 8 && k !== 'Variant').sort((a, b) => n[b] - n[a])) TPL.push({id: 'c:' + k, n: k, cards: R.filter(c => c.cl?.includes(k))});
   for (const [id, l] of Object.entries(ls.get('lists', {}))) {const v = norm(l); if (v) lists[v.id] = v}
   L = lists[ls.get('cur', '')] || null; if (L) {lists[L.id] = L; filters(); store()}
   $('loadmsg').remove(); loadDecks(); route(); tourHello();

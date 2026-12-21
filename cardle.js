@@ -2,8 +2,8 @@
 const CDAY0 = Date.UTC(2026, 11, 21) / 864e5;       // puzzle #1
 const today0 = () => Math.floor(Date.now() / 864e5);
 const hash = s => {let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0};
-const guessable = () => CARDS.filter(c => !c.hid && c.s);
-const dailyCard = d => guessable().reduce((b, c) => hash(d + ':' + c.i) < hash(d + ':' + b.i) ? c : b);       // same card for everyone that day
+const guessable = () => CARDS.filter(c => !c.hid && c.s && !isVariant(c));
+const dailyCard = d => guessable().reduce((b, c) => hash(d + ':2:' + c.i) < hash(d + ':2:' + b.i) ? c : b);       // same card for everyone that day
 let cg = null;       // this round: {ans, g: [ids], daily, done, gaveUp}
 
 const COLS = [
@@ -22,7 +22,8 @@ function judge(c, a) {       // [{show, mark: g|y|r, dir: ↑|↓|''}]
   });
 }
 
-function cstate() {return ls.get('cardle', {day: 0, g: [], streak: 0, last: 0, plays: 0, total: 0, best: 0})}
+// to reset everyone: raise the 2 here, in saveRound and in dailyCard
+function cstate() {return ls.get('cardle2', {day: 0, g: [], streak: 0, last: 0, plays: 0, total: 0, best: 0})}
 function startRound(daily) {
   const s = cstate(), d = today0();
   if (daily) cg = {ans: dailyCard(d), g: s.day === d ? s.g.filter(i => BY[i]) : [], daily: true, done: s.day === d && s.done, gaveUp: s.day === d && s.gaveUp};
@@ -32,7 +33,7 @@ function saveRound() {
   if (!cg.daily || practice) return; const s = cstate(), d = today0(), first = cg.done && !(s.day === d && s.done);
   if (first && !cg.gaveUp) {s.streak = s.last === d - 1 ? s.streak + 1 : 1; s.last = d; s.plays++; s.total += cg.g.length; s.best = s.best ? Math.min(s.best, cg.g.length) : cg.g.length}
   if (first && cg.gaveUp) s.streak = 0;
-  Object.assign(s, {day: d, g: cg.g, done: cg.done, gaveUp: cg.gaveUp}); ls.set('cardle', s);
+  Object.assign(s, {day: d, g: cg.g, done: cg.done, gaveUp: cg.gaveUp}); ls.set('cardle2', s);
 }
 
 function guess(name) {
