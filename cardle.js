@@ -39,7 +39,7 @@ function guess(name) {
   if (!cg || cg.done) return; const q = name.trim().toLowerCase(); if (!q) return;
   const p = guessable().filter(c => !cg.g.includes(c.i)), c = p.find(c => c.n.toLowerCase() === q) || p.find(c => c.n.toLowerCase().startsWith(q));
   if (!c) return toast(guessable().some(c => c.n.toLowerCase() === q) ? 'You already guessed that' : 'No card called that');
-  cg.g.push(c.i); if (c === cg.ans) cg.done = true; saveRound(); $('cgq').value = ''; cardleDraw();
+  cg.g.push(c.i); cg.fresh = 1; if (c === cg.ans) cg.done = true; saveRound(); $('cgq').value = ''; cardleDraw();
 }
 
 function shareText() {
@@ -54,13 +54,14 @@ function cardleDraw() {
   $('cgmode').innerHTML = cg.daily ? `Daily card #${today0() - CDAY0 + 1}` : 'Practice round';
   $('cgform').hidden = cg.done;
   $('cgq').placeholder = n ? 'Guess another card' : 'Type a card name';
-  $('cgrows').innerHTML = `<div class="cgr head"><span>Card</span>${COLS.map(c => `<span>${c[0]}</span>`).join('')}</div>` + [...cg.g].reverse().map(i => {
-    const c = BY[i]; return `<div class="cgr"><span data-hov="${i}" title="${esc(c.n)}">${art(c)}<b>${esc(c.n)}</b></span>${judge(c, a).map(r => `<span class="${r.mark}">${esc(r.show)}${r.dir ? `<i aria-label="${r.dir === '↑' ? 'higher' : 'lower'}">${r.dir}</i>` : ''}</span>`).join('')}</div>`;
+  $('cgrows').innerHTML = `<div class="cgr head"><span>Card</span>${COLS.map(c => `<span>${c[0]}</span>`).join('')}</div>` + [...cg.g].reverse().map((i, k) => {
+    const c = BY[i]; return `<div class="cgr${!k && cg.fresh ? ' new' : ''}"><span data-hov="${i}" title="${esc(c.n)}">${art(c)}<b>${esc(c.n)}</b></span>${judge(c, a).map(r => `<span class="${r.mark}">${esc(r.show)}${r.dir ? `<i aria-label="${r.dir === '↑' ? 'higher' : 'lower'}">${r.dir}</i>` : ''}</span>`).join('')}</div>`;
   }).join('');
+  const just = cg.fresh; cg.fresh = 0;       // only the guess just made animates
   const txt = (a.x || '').replace(new RegExp(a.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '???');
   $('cgclue').innerHTML = cg.done ? '' : `<div class="cgc"><h3>Picture clue</h3>${n < 3 ? `<p class="mute small">Unlocks after ${3 - n} more ${3 - n === 1 ? 'guess' : 'guesses'}.</p>` : `<div class="cgpic" style="filter:blur(${blur}px) grayscale(${blur ? .6 : 0})">${bigArt(a)}</div>`}</div>
     <div class="cgc"><h3>Effect clue</h3>${n < 6 ? `<p class="mute small">Unlocks after ${6 - n} more ${6 - n === 1 ? 'guess' : 'guesses'}.</p>` : `<p>${esc(txt) || 'This card has no effect text.'}</p>`}</div>`;
-  $('cgwin').innerHTML = !cg.done ? '' : `<div class="cgend">${dcard(a)}<div><h2>${cg.gaveUp ? 'It was ' + esc(a.n) : `You got it in ${n}!`}</h2>
+  $('cgwin').innerHTML = !cg.done ? '' : `<div class="cgend${just ? ' late' : ''}">${dcard(a)}<div><h2>${cg.gaveUp ? 'It was ' + esc(a.n) : `You got it in ${n}!`}</h2>
     ${cg.daily ? `<p class="mute">New card in ${untilNext()}.</p><div class="kp"><div><b>${s.streak}</b>day streak</div><div><b>${s.plays ? (s.total / s.plays).toFixed(1) : '—'}</b>average guesses</div><div><b>${s.best || '—'}</b>best</div></div>` : ''}
     <div class="bar"><button class="pri" id="cgshare">Share result</button><button id="cgmore">Play a practice round</button>${cg.daily ? '' : '<button id="cgday">Back to the daily card</button>'}</div></div></div>`;
   $('cggive').hidden = cg.done || !n;

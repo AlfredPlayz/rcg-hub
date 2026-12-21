@@ -168,6 +168,11 @@ body.dragging{cursor:grabbing;user-select:none}
 .cgr.head span{min-height:0;background:none;color:var(--mute);font-weight:400;padding:2px}
 .cgr span:first-child{grid-template-columns:42px 1fr;justify-items:start;text-align:left;gap:8px}.cgr .art{width:42px}
 .cgr .g{background:#1f8a35}.cgr .y{background:#b08a10}.cgr .r{background:#9c2a24}
+.cgr.new span{animation:drop .45s cubic-bezier(.2,.8,.3,1.2) both}
+.cgr.new span:nth-child(2){animation-delay:0.15s}.cgr.new span:nth-child(3){animation-delay:0.37s}.cgr.new span:nth-child(4){animation-delay:0.59s}.cgr.new span:nth-child(5){animation-delay:0.81s}.cgr.new span:nth-child(6){animation-delay:1.03s}.cgr.new span:nth-child(7){animation-delay:1.25s}.cgr.new span:nth-child(8){animation-delay:1.47s}
+@keyframes fade{from{opacity:0}}.cgend.late{animation:fade .5s 1.9s both}
+@keyframes drop{from{opacity:0;transform:translateY(-18px)}}
+@media(prefers-reduced-motion:reduce){.cgr.new span{animation:none}}
 .cgr i{font-style:normal;font-size:20px;line-height:1;opacity:.9}
 .cgclues{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}.cgc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
 .cgc h3{margin:0 0 8px}.cgpic{width:220px;max-width:100%;border-radius:8px;overflow:hidden;transition:filter .4s}.cgpic .big{aspect-ratio:300/372;background-repeat:no-repeat}
@@ -360,14 +365,14 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=13"></script>
-<script src="deck.js?v=13"></script>
-<script src="report.js?v=13"></script>
-<script src="analysis.js?v=13"></script>
-<script src="public.js?v=13"></script>
-<script src="changelog.js?v=13"></script>
-<script src="cardle.js?v=13"></script>
-<script src="help.js?v=13"></script>
+<script src="app.js?v=14"></script>
+<script src="deck.js?v=14"></script>
+<script src="report.js?v=14"></script>
+<script src="analysis.js?v=14"></script>
+<script src="public.js?v=14"></script>
+<script src="changelog.js?v=14"></script>
+<script src="cardle.js?v=14"></script>
+<script src="help.js?v=14"></script>
 <script>boot()</script>
 </body>
 </html>
