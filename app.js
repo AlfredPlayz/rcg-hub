@@ -50,7 +50,7 @@ function dcard(c) {
 }
 function face(c, max = 99) {
   const w = words(c).filter(x => x[1]), rel = (c.l || []).map(i => BY[i]).filter(Boolean), kw = w.slice(0, max);
-  const side = (kw.length ? `<div class="kw">${kw.map(x => `<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('')}</div>` : '') + (rel.length ? `<h3>Related cards</h3><div class="list">${rel.slice(0, max).map(r => `<button class="rl" data-rel="${r.i}" style="--rc:${rar(r)[2]}">${art(r)}<span><b>${esc(r.n)}</b><span class="mute">${statLine(r)}</span><span class="fx">${esc([...(r.p || []).map(withVal), r.x].filter(Boolean).join('. ').replace(/\n/g, ' '))}</span></span></button>`).join('')}</div>${rel.length > max ? `<p class="small">${rel.length - max} more: right-click to see all</p>` : ''}` : '');
+  const side = (kw.length ? `<div class="kw">${kw.map(x => `<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('')}</div>` : '') + (rel.length ? `<h3>Related cards</h3><div class="list">${rel.slice(0, max).map(r => `<button class="rl" data-rel="${r.i}" style="--rc:${rar(r)[2]}">${art(r)}<span><b>${esc(r.n)}</b><span class="mute">${statLine(r)}</span><span class="fx">${esc([...(r.p || []).map(withVal), r.x].filter(Boolean).join('. ').replace(/\n/g, ' '))}</span></span></button>`).join('')}</div>${rel.length > max ? `<p class="small">${rel.length - max} more: right-click to see all</p>` : ''}` : '') + getIt(c);
   return `<div class="face">${dcard(c)}${side ? `<div class="side">${side}</div>` : ''}</div>`;
 }
 
@@ -87,7 +87,7 @@ function open(l) {L = l; lists[l.id] = l; hist = []; sel.clear(); Object.assign(
 
 // ---------- views ----------
 const go = v => {if (location.hash === '#' + v) route(); else location.hash = v};
-const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', analysis: 'analysis', map: 'analysis', public: 'public', view: 'public', changelog: 'changelog', cardle: 'cardle'};   // view: its tab
+const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', packs: 'packs', pack: 'packs', analysis: 'analysis', map: 'analysis', public: 'public', view: 'public', changelog: 'changelog', cardle: 'cardle'};   // view: its tab
 function route() {
   let v = location.hash.slice(1);
   if (v.startsWith('i=')) {history.replaceState(null, '', '#deck'); route(); return syncDialog(v.slice(2))}
@@ -97,7 +97,7 @@ function route() {
   for (const k of Object.keys(VIEWS)) $('v-' + k).hidden = k !== v;
   for (const a of document.querySelectorAll('header a')) a.toggleAttribute('aria-current', a.hash === '#' + VIEWS[v]);
   closePop(); sel.clear(); selbar(); hov = null;
-  ({start, list: render, rate: rateStart, deck: deckView, analysis: analysisView, map: mapView, public: publicView, view: () => viewShared(shared), changelog: changelogView, cardle: cardleView})[v]();
+  ({start, list: render, rate: rateStart, deck: deckView, packs: packsView, pack: packView, analysis: analysisView, map: mapView, public: publicView, view: () => viewShared(shared), changelog: changelogView, cardle: cardleView})[v]();
 }
 
 // ---------- share links: 4 characters per card, everything inside the link itself ----------
@@ -399,7 +399,7 @@ async function load() {
   const side = (f, d) => fetch(f, {cache: 'no-cache'}).then(r => r.ok ? r.json() : d).catch(() => d);
   [PICKS, META, CHANGES, PACKS] = await Promise.all([side('picks.json', {}), side('meta.json', null), side('changes.json', []), side('packs.json', {packs: [], decks: []})]);
   BUILT = d.built; ROWS = d.rows; for (const c of d.cards) {BY[c.i] = c; SHORT[short(c.i)] = c.i}
-  CARDS = d.cards.filter(c => !c.hid && c.s); KW = d.kw;
+  CARDS = d.cards.filter(c => !c.hid && c.s); KW = d.kw; fillPacks();
   const no = new Set(['source', 'reqsource', 'power', 'class', 'type', 'title', 'cost', 'health', 'atk', 'rarity', 'count', 'counter', 'name']), names = Object.entries(KW).filter(([k, v]) => v[1] && !no.has(k.toLowerCase())).map(x => x[1][0].replace(/[^\w -]/g, '')).sort((a, b) => b.length - a.length);
   KWRE = new RegExp('\\b(' + names.join('|') + ')\\b', 'g');
   const n = {}; for (const c of CARDS) for (const k of c.cl || []) n[k] = (n[k] || 0) + 1;

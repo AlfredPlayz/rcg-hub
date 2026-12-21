@@ -159,6 +159,14 @@ body.dragging{cursor:grabbing;user-select:none}
 .dc[style*="#1f6bff"] .ft span,.small span[style*="color:#1f6bff"]{-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
 @media(prefers-reduced-motion:reduce){.t .art::after,.ft span,.mix span,.small span{animation:none!important}}
 
+/* packs */
+.pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:10px}
+.pk{display:flex;flex-direction:column;gap:6px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}.pk:hover{border-color:var(--acc)}.pk>b{font-size:18px;line-height:1.2}
+.pk .mix{margin-top:auto}.fan{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gb{height:8px;border-radius:9px;background:#0a0d12;overflow:hidden}.gb i{display:block;height:100%;background:var(--acc)}
+#v-pack .t{cursor:pointer}#pkgrid .no .art{opacity:.4}
+.got{margin-top:10px}.got h3{font-size:15px}.got p{font-size:14px;line-height:1.35}
+
 /* changelog */
 .lgsum{margin:6px 0 4px}.lgsum div{display:flex;flex-direction:column;align-items:flex-start}
 .ico{display:inline-grid;width:34px;height:34px;flex:none}.ico svg{width:100%;height:100%}.ico.big{width:46px;height:46px}.ico .two{display:grid;grid-template-columns:1fr 1fr}
@@ -217,7 +225,7 @@ button.how{border-color:var(--acc);color:var(--cyan)}
 #mapbox{position:relative;height:calc(100vh - 230px);min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#07090c}
 #map{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #mapinfo{position:absolute;left:12px;bottom:12px;background:#0b1016f2;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:min(420px,calc(100% - 24px));max-height:45%;overflow-y:auto}#mapinfo:empty{display:none}
-@media(max-width:600px){.idea.dk{grid-template-columns:56px minmax(0,1fr)}.idea.dk .bar{grid-column:1/-1}header nav{margin:0;width:100%;justify-content:space-between;order:3}#help{margin-left:auto}header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header a{padding:10px 2.5px;font-size:13px;white-space:nowrap;flex:none}}
+@media(max-width:600px){.idea.dk{grid-template-columns:56px minmax(0,1fr)}.idea.dk .bar{grid-column:1/-1}header nav{margin:0;width:100%;justify-content:space-between;order:3}#help{margin-left:auto}header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header a{padding:10px 1px;font-size:12px;white-space:nowrap;flex:none}}
 @media(max-width:900px){.dw{--tw:96px}.dpool{height:56vh}.deck{max-height:none}.dpool .hd{max-height:none}.f4{grid-template-columns:1fr 1fr}}
 
 /* stats */
@@ -280,7 +288,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 </style>
 </head>
 <body>
-<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#analysis">Analysis</a><a href="#changelog">Changelog</a><a href="#cardle">Cardle</a><a href="#public">Public</a></nav><button id="help">Help</button></div></header>
+<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#packs">Packs</a><a href="#analysis">Analysis</a><a href="#changelog">Changelog</a><a href="#cardle">Cardle</a><a href="#public">Public</a></nav><button id="help">Help</button></div></header>
 <main>
   <section id="v-start">
     <div id="savedbox" hidden><h2 style="font-size:28px">Your tier lists</h2><div class="saved" id="saved"></div></div>
@@ -331,6 +339,13 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
     <div id="report" hidden></div>
   </section>
 
+  <section id="v-packs" hidden>
+    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Packs</h2><button class="how" data-tour="packs">How this works</button></div>
+    <div id="pkbody"></div>
+  </section>
+
+  <section id="v-pack" hidden></section>
+
   <section id="v-analysis" hidden>
     <div class="bar"><h2 style="font-size:32px;margin-right:auto">Analysis</h2><button class="how" data-tour="analysis">How this works</button><select id="ac" aria-label="Class"></select><a class="btn pri" href="#map">Connections map</a></div>
     <div id="abody"></div>
@@ -379,14 +394,15 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=17"></script>
-<script src="deck.js?v=17"></script>
-<script src="report.js?v=17"></script>
-<script src="analysis.js?v=17"></script>
-<script src="public.js?v=17"></script>
-<script src="changelog.js?v=17"></script>
-<script src="cardle.js?v=17"></script>
-<script src="help.js?v=17"></script>
+<script src="app.js?v=18"></script>
+<script src="deck.js?v=18"></script>
+<script src="report.js?v=18"></script>
+<script src="packs.js?v=18"></script>
+<script src="analysis.js?v=18"></script>
+<script src="public.js?v=18"></script>
+<script src="changelog.js?v=18"></script>
+<script src="cardle.js?v=18"></script>
+<script src="help.js?v=18"></script>
 <script>boot()</script>
 </body>
 </html>

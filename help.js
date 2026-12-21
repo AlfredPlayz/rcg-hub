@@ -5,9 +5,10 @@ const touch = matchMedia('(hover:none)').matches;
 const TOURS = {
   home: {tab: null, steps: [
     {at: 'header a[href="#start"]', say: 'Rank cards here.'}, {at: 'header a[href="#deck"]', say: 'Build decks here.'},
+    {at: 'header a[href="#packs"]', say: 'See what is in every pack.'},
     {at: 'header a[href="#analysis"]', say: 'Stats and the card map.'}, {at: 'header a[href="#changelog"]', say: 'Buffs, nerfs and new cards.'},
     {at: 'header a[href="#cardle"]', say: 'Guess the daily card.'}, {at: 'header a[href="#public"]', say: "See other people's lists."}],
-    next: ['start', 'deck', 'import', 'export', 'analysis', 'map', 'changelog', 'cardle', 'public']},
+    next: ['start', 'deck', 'import', 'export', 'packs', 'analysis', 'map', 'changelog', 'cardle', 'public']},
   start: {tab: 'start', name: 'Tier lists', steps: [
     {at: '#tpls .tpl', say: 'Pick what to rank. Click this one.', click: 1},
     {at: () => document.body.classList.contains('dragging') ? $('tiers') : document.querySelector('#pool .t'), say: touch ? 'Hold this card, then drag it into a tier.' : 'Drag this card into a tier.', done: () => ranked(L) > 0, skip: () => move([poolShown()[0].i], 0)},
@@ -36,7 +37,12 @@ const TOURS = {
   export: {tab: 'deck', name: 'Export to Dulst', start: () => {if (!sum(listOf(D.cards))) {D = blank(); D.cards = generate({}).cards}}, steps: [
     {at: '[data-d=more]', say: 'Click More.', click: 1}, {at: '#dlg [data-m=export]', say: 'Click Export to Dulst.', click: 1},
     {at: '#xs', say: 'This copies a script with your deck in it.'}, {at: '#dlg li:nth-child(2)', say: 'Open Dulst and log in.'},
-    {at: '#dlg li:nth-child(3)', say: 'Press these keys on Dulst.'}, {at: '#dlg li:nth-child(4)', say: 'Paste, press Enter, done!'}], next: ['analysis']},
+    {at: '#dlg li:nth-child(3)', say: 'Press these keys on Dulst.'}, {at: '#dlg li:nth-child(4)', say: 'Paste, press Enter, done!'}], next: ['packs']},
+  packs: {tab: 'packs', name: 'Packs', steps: [
+    {at: '#pkbest', say: 'Which pack to open next. Link Dulst to see yours.', off: () => !PACKS.packs.length},
+    {at: '#pkbody .pk', say: 'Click a pack to see its cards.', click: 1},
+    {at: '#pkgrid .t', say: touch ? 'Tap a card to see how to get it.' : 'Click a card to see how to get it.', done: () => !$('pop').hidden, wait: 1500, skip: () => {}},
+    {at: '#v-pack a[href="#packs"]', say: 'Go back to all packs.', start: () => closePop(), click: 1}], next: ['analysis']},
   analysis: {tab: 'analysis', name: 'Analysis', start: () => {$('ac').value = ''; analysisView()}, steps: [
     {at: '#ac', say: 'Pick any class.', done: () => $('ac').value, skip: () => {$('ac').value = 'Pokemon'; analysisView()}},
     {at: '.kp', say: 'Quick numbers, and what the class is missing.'}, {at: '#abody .curve', say: 'How many cards at each cost.'},

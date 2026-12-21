@@ -290,7 +290,7 @@ function importDialog() {
   for (const a of dlg.querySelectorAll('[data-l]')) a.onclick = () => {if (!a.href) {$('iu').focus(); toast('Type your Dulst username first')}};
   $('ig').onclick = () => {
     const r = readImport($('it').value.trim());
-    if (r.owned) {coll = r.owned; ls.set('coll', coll); dopt.own = true; ls.set('dopt', dopt); dlg.close(); deckDraw(); return toast(`${Object.keys(coll).filter(i => BY[i].s).length} cards you own imported`)}
+    if (r.owned) {coll = r.owned; ls.set('coll', coll); dopt.own = true; ls.set('dopt', dopt); dlg.close(); deckDraw(); if (!$('v-packs').hidden) packsView(); return toast(`${Object.keys(coll).filter(i => BY[i].s).length} cards you own imported`)}
     if (r.locked) return toast('The owner turned off copying for this deck');
     if (!r.decks.length) return toast('No deck found in that. Check that you copied the whole page.');
     const take = d => {dlg.close(); openDeck(d); toast(`${d.n} imported`)}; if (r.decks.length === 1) return take(r.decks[0]);
