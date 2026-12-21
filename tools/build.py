@@ -236,15 +236,20 @@ if any(old.get(k) != new[k] for k in ('rows', 'kw', 'cards')): write('cards.json
 try:
     lists = {x['title']: x.get('cards') or {} for x in json.loads(get(API + '/limitedLists'))}; clean = lambda s: re.sub(r'\[.*?\]\s*', '', s).strip(' !'); ok = {r['i'] for r in keep if 'hid' not in r}
     rewards = {clean(a['name']): a['cardReward'] for a in game['achievements'] if 'DeckPreset' in a['id'] or 'deckpreset' in a['id'] if a.get('cardReward')}; packs, ready = [], []; about = lambda s: re.sub(r'\[.*?\]\s*|\(Current Rotation:.*?\)|\(5 cards per pack\)|https?://\S+', '', s or '').strip(); titles = {str(c['nid']): c['title'] for c in everything if c.get('title')}
+    sets = json.loads(get(API + '/sets')); from_ach = {c.lower(): 'reward for ' + a['name'].strip(' !') for a in reversed(game['achievements']) for c in a.get('cardReward') or []}; from_set = {c.lower(): 'from ' + s['title'].strip(' !') for s in sets for c in s.get('cardReward') or []}
     ids_of = lambda names: [str(byname[c.lower()]['nid']) for c in names if c.lower() in byname and str(byname[c.lower()]['nid']) in ok]
     for p in game['marketPacks']:
         n, d, held, k = clean(p['name']), about(p.get('description')), lists.get(p.get('listLimitation'), {}), re.search(r'contains (\d+) ', p.get('description') or '')
         k = int(k[1] if k else p.get('count') or 5); ids = sorted(ok & set(held)); twin = difflib.get_close_matches(n, rewards, 1, .9) if 'DECK' in p['name'] else []
-        if twin: ready.append({'n': n, 'p': int(p['price']), 'd': d, 'c': dict(collections.Counter(ids_of(rewards[twin[0]])))} | ({'s': 1} if any('Shard' in titles.get(str(i), '') for i in held) else {}))       # s: sold one shard at a time
+        if twin: ready.append({'n': n, 'p': int(p['price']), 'd': d, 'c': dict(collections.Counter(ids_of(rewards[twin[0]])))} | next(({'s': s['cards'].count(titles[i])} for i in map(str, held) for s in sets if i in titles and titles[i] in (s.get('cards') or []) and 'Shard' in titles[i]), {}))       # s: sold one shard at a time, and this many make the deck
         elif ids: packs.append({'n': n, 'p': int(p['price']), 'k': k, 'd': d, 'c': ids})
         elif not p.get('listLimitation'): packs.append({'n': n, 'p': int(p['price']), 'k': k, 'd': d, 'all': 1})       # no list: any card that isn't Exclusive
     won = [{'n': a['name'], 'c': sorted(set(ids_of(a['cardReward'])))} for a in game['achievements'] if a.get('cardReward') and 'deckpreset' not in a['id'].lower()]
-    if packs: write('packs.json', {'packs': packs, 'decks': ready, 'rewards': [w for w in won if w['c']]})
+    crafts = []       # crafting sets that make a card. need: [card id or item name, how many, where an item comes from]
+    for s in sets:
+        need = [[*ids_of([n]), n][0:1] + [k] + ([] if ids_of([n]) else [from_ach.get(n.lower()) or from_set.get(n.lower()) or '']) for n, k in collections.Counter(s.get('cards') or []).items()]
+        if (made := sorted(set(ids_of(s.get('cardReward') or [])))) and need: crafts.append({'n': s['title'].strip(), 'p': int(s.get('price') or 0), 'need': need, 'c': made})
+    if packs: write('packs.json', {'packs': packs, 'decks': ready, 'rewards': [w for w in won if w['c']], 'crafts': crafts})
 except Exception as e: print('Packs skipped:', e)
 
 # Cards in top players' public decks. Only totals are stored, never who plays what.
