@@ -1,0 +1,37 @@
+[
+ {
+  "d": "2026-12-22",
+  "i": "74487764",
+  "f": "S",
+  "t": "A",
+  "w": "Throughout Heaven and Earth: costs 5 now, and still gives back most of it."
+ },
+ {
+  "d": "2026-12-22",
+  "i": "52015171",
+  "f": "S",
+  "t": "A",
+  "w": "Potato: 6/6, deals 6 on entry (it used to deal 100 by mistake)."
+ },
+ {
+  "d": "2026-12-22",
+  "i": "70974399",
+  "f": "S",
+  "t": "A",
+  "w": "Elixir Collector: 0/4 now, much easier to kill."
+ },
+ {
+  "d": "2026-12-22",
+  "i": "60112985",
+  "f": "D",
+  "t": "C",
+  "w": "Persian: 4/4 for 4 is a fair body now."
+ },
+ {
+  "d": "2026-12-22",
+  "i": "52014018",
+  "f": "C",
+  "t": "A",
+  "w": "Outplay puts the unit in the caster's hand, so it steals an enemy unit for 4 mana."
+ }
+]
