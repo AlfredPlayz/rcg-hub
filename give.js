@@ -98,16 +98,17 @@ function hostDialog() {       // makes the giveaway's file. Only the repo owner 
     <label class="fld">Short note (optional)<input type="text" id="gvn" maxlength="200"></label>
     <label class="fld">Ends<input type="datetime-local" id="gve" style="width:100%;margin-top:4px"></label>
     <div class="fld">Prizes. Each winner gets one card.<div id="gvps">${row()}</div><button id="gvadd" style="margin-top:6px">Add a prize</button></div>
-    <div class="bar"><button class="pri" id="gvgo">Create on GitHub</button><button data-close>Cancel</button></div>
+    <p id="gverr" class="bad" role="alert" style="margin:10px 0 0"></p><div class="bar"><a class="btn pri" id="gvgo" href="https://github.com/${ISSUES}" target="_blank" rel="noopener">Create on GitHub</a><button data-close>Cancel</button></div>
     <p class="mute small" style="margin-top:10px">This opens GitHub with the giveaway filled in. Press Commit there and it goes live within a few minutes. Only you can save it; if someone else does this, it reaches you as a request to approve.</p>`);
   $('gvadd').onclick = () => $('gvps').insertAdjacentHTML('beforeend', row());
-  $('gvgo').onclick = () => {
+  $('gvgo').onclick = e => {       // a real link, so no popup blocker stops it: a problem cancels the click and says why
+    const err = m => {e.preventDefault(); $('gverr').textContent = m};
     const title = $('gvt').value.trim(), end = new Date($('gve').value), prizes = [];
-    for (const r of dlg.querySelectorAll('.gvp')) {const [n, w] = r.querySelectorAll('input'), c = by.get(n.value.trim().toLowerCase()); if (n.value.trim() && !c) return toast(`No card called "${n.value.trim()}"`); if (c) prizes.push({i: c.i, w: Math.min(100, Math.max(1, +w.value || 1))})}
-    if (!title) return toast('Give it a title'); if (!(end > Date.now())) return toast('Pick an end time in the future'); if (!prizes.length) return toast('Add at least one prize');
+    for (const r of dlg.querySelectorAll('.gvp')) {const [n, w] = r.querySelectorAll('input'), c = by.get(n.value.trim().toLowerCase()); if (n.value.trim() && !c) return err(`No card called "${n.value.trim()}"`); if (c) prizes.push({i: c.i, w: Math.min(100, Math.max(1, +w.value || 1))})}
+    if (!title) return err('Give it a title'); if (!(end > Date.now())) return err('Pick an end time in the future'); if (!prizes.length) return err('Add at least one prize');
     const id = (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 22) || 'giveaway') + '-' + Date.now().toString(36).slice(-4);
     const file = {id, title, ...$('gvn').value.trim() && {note: $('gvn').value.trim()}, ends: end.toISOString(), prizes};
-    window.open(`https://github.com/${ISSUES}/new/main?filename=giveaways/${id}.json&value=${encodeURIComponent(JSON.stringify(file, null, 1))}`, '_blank', 'noopener');
+    $('gverr').textContent = ''; $('gvgo').href = `https://github.com/${ISSUES}/new/main?filename=giveaways/${id}.json&value=${encodeURIComponent(JSON.stringify(file, null, 1))}`;
   };
 }
 $('gvhost').onclick = hostDialog;

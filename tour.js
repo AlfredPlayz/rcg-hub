@@ -120,23 +120,24 @@ function hostTour() {       // makes the tournament's file. Only the repo owner 
     <label class="fld">Most cards two decks may share<input type="number" id="too" min="0" max="41" value="10" style="width:90px;margin-top:4px"></label>
     <label class="fld">Banned cards (optional, separate with commas)<input type="text" id="tob" list="tocards" placeholder="Potato, Outplay"></label>
     <div class="fld">Prizes <span class="mute small">Add as many as you like to each place, or none at all. Cards and collectibles (collectibles and Exclusives are at the top of the list) are given with the Give prizes button. "Other" is anything you hand out yourself, like coins or a role.</span><div id="tozp">${[1, 2, 3, 4].map(place).join('')}</div></div>
-    <div class="bar"><button class="pri" id="togo">Create on GitHub</button><button data-close>Cancel</button></div>
+    <p id="toerr" class="bad" role="alert" style="margin:10px 0 0"></p><div class="bar"><a class="btn pri" id="togo" href="https://github.com/${ISSUES}" target="_blank" rel="noopener">Create on GitHub</a><button data-close>Cancel</button></div>
     <p class="mute small" style="margin-top:10px">This opens GitHub with the tournament filled in. Press Commit there. Only you can save it; anyone else's reaches you as a request to approve. With 8 players or fewer it's single elimination; with more, Swiss rounds then a top 4 or top 8.</p>`);
   $('tozp').onclick = e => {e.target.closest('.tzx')?.parentElement.remove(); if (e.target.closest('[data-addp]')) e.target.closest('.tzpl').querySelector('.tzrows').insertAdjacentHTML('beforeend', row())};
   $('tozp').onchange = e => {const r = e.target.closest('.tzp'), [k, i] = r.children; if (e.target === k) {i.placeholder = k.value === 'i' ? 'Card or collectible name' : '500 coins'; k.value === 'i' ? i.setAttribute('list', 'tocards') : i.removeAttribute('list')}};
-  $('togo').onclick = () => {
+  $('togo').onclick = e => {       // a real link, so no popup blocker stops it: a problem cancels the click and says why
+    const err = m => {e.preventDefault(); $('toerr').textContent = m};
     const title = $('tot').value.trim(), end = new Date($('toe').value), ban = [], prizes = [];
-    for (const n of $('tob').value.split(',').map(x => x.trim()).filter(Boolean)) {const c = banBy.get(n.toLowerCase()); if (!c) return toast(`No card called "${n}"`); ban.push(c.i)}
+    for (const n of $('tob').value.split(',').map(x => x.trim()).filter(Boolean)) {const c = banBy.get(n.toLowerCase()); if (!c) return err(`No card called "${n}"`); ban.push(c.i)}
     for (const r of dlg.querySelectorAll('.tzp')) {
       const [k, i] = r.children, p = {value: r.closest('.tzpl').dataset.place}, v = i.value.trim(); if (!v) continue;
       if (k.value === 'x') {prizes.push({p: +p.value, x: v}); continue}
-      const c = by.get(v.toLowerCase()); if (!c) return toast(`No card called "${v}". Pick "Other" for prizes that aren't cards`); prizes.push({p: +p.value, i: c.i});
+      const c = by.get(v.toLowerCase()); if (!c) return err(`No card called "${v}". Pick "Other" for prizes that aren't cards`); prizes.push({p: +p.value, i: c.i});
     }
-    if (prizes.length > 20) return toast('20 prizes at most');
-    if (!title) return toast('Give it a title'); if (!(end > Date.now())) return toast('Pick a signup close time in the future');
+    if (prizes.length > 20) return err('20 prizes at most');
+    if (!title) return err('Give it a title'); if (!(end > Date.now())) return err('Pick a signup close time in the future');
     const id = (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 22) || 'cup') + '-' + Date.now().toString(36).slice(-4);
     const file = {id, title, ...$('ton').value.trim() && {note: $('ton').value.trim()}, signupEnds: end.toISOString(), decks: 3, overlap: Math.max(0, Math.min(41, +$('too').value || 0)), ban, prizes};
-    window.open(`https://github.com/${ISSUES}/new/main?filename=tournaments/${id}.json&value=${encodeURIComponent(JSON.stringify(file, null, 1))}`, '_blank', 'noopener');
+    $('toerr').textContent = ''; $('togo').href = `https://github.com/${ISSUES}/new/main?filename=tournaments/${id}.json&value=${encodeURIComponent(JSON.stringify(file, null, 1))}`;
   };
 }
 $('tohost').onclick = hostTour;
