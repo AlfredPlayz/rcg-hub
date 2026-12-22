@@ -25,7 +25,7 @@ const art = c => {
 const hasCost = c => c.c != null && c.t !== 'h' && c.t !== 'b';
 const RAR = [[0, 'Exclusive', '#1f6bff'], [20, 'Common', '#ffffff'], [60, 'Rare', '#15ff00'], [80, 'Epic', '#a45cff'], [90, 'Legendary', '#ff7300'], [99, 'Mythical', '#ff3333'], [1e9, 'Token', '#9a9a9a']];   // same cut-offs as Dulst
 const rar = c => RAR.find(x => (c.r ?? 0) <= x[0]);
-const statLine = c => [TYPE[c.t], hasCost(c) && c.c + ' mana', c.a != null && 'ueh'.includes(c.t) && c.a + ' ATK', c.h != null && 'uh'.includes(c.t) && c.h + ' HP'].filter(Boolean).join(', ');
+const statLine = c => [TYPE[c.t], hasCost(c) && c.c + ' mana', c.a != null && 'ueh'.includes(c.t) && c.a + ' ATK', c.h != null && 'uhe'.includes(c.t) && c.h + (c.t === 'e' ? ' durability' : ' HP')].filter(Boolean).join(', ');
 const tile = (c, extra = '') => `<div class="t${sel.has(c.i) ? ' sel' : ''}" data-i="${c.i}" style="--rc:${rar(c)[2]}" tabindex="0" role="button" aria-pressed="${sel.has(c.i)}" aria-label="${esc(c.n)}">${art(c)}${hasCost(c) ? `<span class="mn">${c.c}</span>` : ''}<span class="nm${hasCost(c) ? '' : ' z'}">${esc(c.n)}</span>${extra}</div>`;
 const keyOf = {cost: c => hasCost(c) ? c.c : -1, atk: c => c.a ?? -1, hp: c => c.h ?? -1, rar: c => c.r ?? 0, cls: c => (c.cl?.[0] || '\uffff').toLowerCase(), name: c => c.n.toLowerCase()};
 function sortCards(a) {
@@ -49,7 +49,7 @@ function dcard(c) {
   const own = (c.p || []).map(withVal), tx = esc(c.x || '').replace(/^([^:\n]{2,60}:)/gm, '<b>$1</b>');
   return `<div class="dc" style="--rc:${rar(c)[2]}">${bigArt(c)}${hasCost(c) ? `<span class="mn">${c.c}</span>` : ''}<h2>${esc(c.n)}</h2><span class="ty">${TYPE[c.t]}</span>
     <div class="cl">${esc((c.cl || []).join(', '))}</div>${own.length || tx ? `<div class="tx${tx.length > 190 ? ' long' : ''}">${own.length ? `<b>${esc(own.join('. '))}.</b>${tx ? '\n' : ''}` : ''}${tx}</div>` : ''}
-    <div class="ft"><span>${rar(c)[1]}</span></div>${'ue'.includes(c.t) || c.a ? `<span class="st atk">${c.a ?? 0}</span>` : ''}${'uh'.includes(c.t) ? `<span class="st hp">${c.h ?? 0}</span>` : ''}</div>`;
+    <div class="ft"><span>${rar(c)[1]}</span></div>${'ue'.includes(c.t) || c.a ? `<span class="st atk">${c.a ?? 0}</span>` : ''}${'uh'.includes(c.t) ? `<span class="st hp">${c.h ?? 0}</span>` : c.t === 'e' && c.h != null ? `<span class="st dur" title="Durability">${c.h}</span>` : ''}</div>`;
 }
 function face(c, max = 99) {
   const w = words(c).filter(x => x[1]), rel = (c.l || []).map(i => BY[i]).filter(Boolean), kw = w.slice(0, max);

@@ -122,7 +122,7 @@ def fills(t):
 cards = []
 for c in raw:
     p = props(c); g, k = synergy(c); mx = str(c.get('max') or '')
-    r = {'i': str(c['nid']), 'n': c['title'].strip(), 't': TYPES[c['type']], 'c': num(c.get('cost')), 'a': num(c.get('atk')), 'h': num(c.get('health')),
+    r = {'i': str(c['nid']), 'n': c['title'].strip(), 't': TYPES[c['type']], 'c': num(c.get('cost')), 'a': num(c.get('atk')), 'h': num(c.get('dur') if c['type'] == 'equip' else c.get('health')),
          'r': num(c.get('rarity')), 'cl': [x for x in (c.get('class') or []) if x], 'x': text(c), 'g': g, 'k': k}
     if mx in ('1', '2', '3'): r['m'] = int(mx)
     n, first = fills(text(c).lower())
