@@ -6,7 +6,7 @@ const COLORS = ['#ff7f7f', '#ffbf7f', '#ffdf80', '#bfff7f', '#7fe0a0', '#7fd4ff'
 const DEF = [['S', 0], ['A', 1], ['B', 2], ['C', 3], ['D', 5], ['F', 9]];
 let practice = false;       // true during a tour: nothing the player does is saved
 const ls = {get(k, d) {try {return JSON.parse(localStorage.getItem('rcgtl.' + k)) ?? d} catch {return d}}, set(k, v) {if (practice && ['lists', 'cur', 'decks', 'deck'].includes(k)) return true; try {localStorage.setItem('rcgtl.' + k, JSON.stringify(v)); return true} catch {return false}}};
-let PICKS = {}, META = null, CHANGES = [], TIERS = [], BUILT = '', BY = {}, SHORT = {}, CARDS = [], KW = {}, KWRE, ROWS = [], TPL = [];
+let PICKS = {}, META = null, CHANGES = [], TIERS = [], GIVES = {list: []}, BUILT = '', BY = {}, SHORT = {}, CARDS = [], KW = {}, KWRE, ROWS = [], TPL = [];
 let L = null, lists = {}, hist = [], sel = new Set(), hov = null, drag = null, justDragged = 0;
 let view = {sort: 'cost', dir: 1, names: true, size: 92, ...ls.get('view', {})};
 const flt = {q: '', t: '', c: '', m: ''};
@@ -87,7 +87,7 @@ function open(l) {L = l; lists[l.id] = l; hist = []; sel.clear(); Object.assign(
 
 // ---------- views ----------
 const go = v => {if (location.hash === '#' + v) route(); else location.hash = v};
-const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', packs: 'packs', pack: 'packs', analysis: 'analysis', map: 'analysis', public: 'start', view: 'start', changelog: 'changelog', cardle: 'cardle'};   // view: its tab
+const VIEWS = {start: 'start', list: 'start', rate: 'start', deck: 'deck', packs: 'packs', pack: 'packs', analysis: 'analysis', map: 'analysis', public: 'start', view: 'start', changelog: 'changelog', cardle: 'cardle', give: 'give'};   // view: its tab
 function route() {
   let v = location.hash.slice(1);
   if (v.startsWith('i=')) {history.replaceState(null, '', '#deck'); route(); return syncDialog(v.slice(2))}
@@ -97,7 +97,7 @@ function route() {
   for (const k of Object.keys(VIEWS)) $('v-' + k).hidden = k !== v;
   for (const a of document.querySelectorAll('header a')) a.toggleAttribute('aria-current', a.hash === '#' + VIEWS[v]);
   closePop(); sel.clear(); selbar(); hov = null;
-  ({start, list: render, rate: rateStart, deck: deckView, packs: packsView, pack: packView, analysis: analysisView, map: mapView, public: publicView, view: () => viewShared(shared), changelog: changelogView, cardle: cardleView})[v]();
+  ({start, list: render, rate: rateStart, deck: deckView, packs: packsView, pack: packView, analysis: analysisView, map: mapView, public: publicView, view: () => viewShared(shared), changelog: changelogView, cardle: cardleView, give: giveView})[v]();
 }
 
 // ---------- share links: 4 characters per card, everything inside the link itself ----------
@@ -397,7 +397,7 @@ addEventListener('hashchange', route);
 async function load() {
   const d = await fetch('cards.json', {cache: 'no-cache'}).then(r => {if (!r.ok) throw Error('HTTP ' + r.status); return r.json()});
   const side = (f, d) => fetch(f, {cache: 'no-cache'}).then(r => r.ok ? r.json() : d).catch(() => d);
-  [PICKS, META, CHANGES, PACKS, TIERS] = await Promise.all([side('picks.json', {}), side('meta.json', null), side('changes.json', []), side('packs.json', {packs: [], decks: []}), side('tiers.json', [])]);
+  [PICKS, META, CHANGES, PACKS, TIERS, GIVES] = await Promise.all([side('picks.json', {}), side('meta.json', null), side('changes.json', []), side('packs.json', {packs: [], decks: []}), side('tiers.json', []), side('giveaways.json', {list: []})]);
   BUILT = d.built; ROWS = d.rows; for (const c of d.cards) {BY[c.i] = c; SHORT[short(c.i)] = c.i}
   CARDS = d.cards.filter(c => !c.hid && c.s); KW = d.kw; fillPacks();
   const no = new Set(['source', 'reqsource', 'power', 'class', 'type', 'title', 'cost', 'health', 'atk', 'rarity', 'count', 'counter', 'name']), names = Object.entries(KW).filter(([k, v]) => v[1] && !no.has(k.toLowerCase())).map(x => x[1][0].replace(/[^\w -]/g, '')).sort((a, b) => b.length - a.length);
