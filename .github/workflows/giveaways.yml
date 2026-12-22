@@ -1,8 +1,8 @@
-name: Giveaways
+name: Giveaways and tournaments
 on:
   schedule: [{cron: '*/15 * * * *'}]
   workflow_dispatch:
-  push: {paths: ['giveaways/**']}
+  push: {paths: ['giveaways/**', 'tournaments/**']}
 permissions: {contents: write, pages: write}
 concurrency: update
 jobs:
@@ -13,12 +13,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python tools/giveaways.py
+      - run: python tools/giveaways.py && python tools/tournaments.py
       - run: |
-          git add giveaways.json
+          git add giveaways.json tournaments.json
           git diff --cached --quiet && echo "No giveaway changes" && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -qm "Update giveaways" && git pull -q --rebase && git push -q
+          git commit -qm "Update giveaways and tournaments" && git pull -q --rebase && git push -q
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
         env: {GH_TOKEN: '${{ github.token }}'}

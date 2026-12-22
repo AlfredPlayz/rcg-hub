@@ -162,7 +162,7 @@ body.dragging{cursor:grabbing;user-select:none}
 /* packs */
 .pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:10px}
 .pk{display:flex;flex-direction:column;gap:6px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}.pk:hover{border-color:var(--acc)}.pk>b{font-size:18px;line-height:1.2}
-.pk .mix{margin-top:auto}.gv.done{opacity:.85}.gvart{position:relative;aspect-ratio:300/200;overflow:hidden;border-radius:9px;border:2px solid color-mix(in srgb,var(--rc) 65%,#000)}.gvart .big{position:absolute;inset:0 0 auto;aspect-ratio:300/372}.gvw{list-style:none;padding:0;margin:0;display:grid;gap:3px}.gvok{color:#86efac;font-weight:700}
+.pk .mix{margin-top:auto}.gv.done{opacity:.85}.gvart{position:relative;aspect-ratio:300/200;overflow:hidden;border-radius:9px;border:2px solid color-mix(in srgb,var(--rc) 65%,#000)}.gvart .big{position:absolute;inset:0 0 auto;aspect-ratio:300/372}.gvw{list-style:none;padding:0;margin:0;display:grid;gap:3px}.gvok{color:#86efac;font-weight:700}.bad{color:var(--bad)}.tour{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px}.tms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:4px}.tm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel2);border-radius:8px;padding:6px 10px}.tm i{color:var(--mute);font-size:12px}.tm small{margin-left:auto}
 .pk .fan{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .gb{height:8px;border-radius:9px;background:#0a0d12;overflow:hidden}.gb i{display:block;height:100%;background:var(--acc)}
 #v-pack .t{cursor:pointer}#pkgrid .no .art{opacity:.4}
@@ -294,7 +294,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 </style>
 </head>
 <body>
-<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#packs">Packs</a><a href="#analysis">Analysis</a><a href="#changelog">Changelog</a><a href="#cardle">Cardle</a><a href="#give">Giveaways</a></nav><button id="help">Help</button></div></header>
+<header><div><h1>RCG <span>Hub</span></h1><nav aria-label="Main"><a href="#start">Tier lists</a><a href="#deck">Deck builder</a><a href="#packs">Packs</a><a href="#analysis">Analysis</a><a href="#changelog">Changelog</a><a href="#cardle">Cardle</a><a href="#tour">Tournaments</a><a href="#give">Giveaways</a></nav><button id="help">Help</button></div></header>
 <main>
   <section id="v-start">
     <nav class="bar" style="margin-bottom:16px" aria-label="Tier lists"><a class="btn pri" href="#start" aria-current=true>Rank cards</a><a class="btn" href="#public">Public lists</a></nav>
@@ -391,6 +391,13 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
     <p class="mute small" style="margin-top:14px">Entries are comments on the <a id="gvtopic" target="_blank" rel="noopener" style="color:var(--acc)">giveaways topic</a> on Dulst, so anyone can check who joined. This page updates every 15 minutes. The draw only depends on the giveaway and who joined, so nobody can pick the winners: tools/giveaways.py in the site's code shows how.</p>
   </section>
 
+  <section id="v-tour" hidden>
+    <div class="bar"><h2 style="font-size:32px;margin-right:auto">Tournaments</h2><button id="tohost">Host a tournament</button></div>
+    <p class="mute">Conquest tournaments: sign up with 3 decks, ban one of your opponent's decks each match, and play on Dulst in Tournament mode. Tournament games count toward ranked ELO, and the game checks you're using one of your registered decks.</p>
+    <div id="tobody"></div>
+    <p class="mute small" style="margin-top:14px">Signups, bans and results are comments on the <a id="totopic" target="_blank" rel="noopener" style="color:var(--acc)">tournaments topic</a> on Dulst, signed by each player's account. A result only counts when the loser reports it, or the game owner sets it. This page updates every 15 minutes, and the bracket order is drawn fairly from who signed up. To watch a match live, open a player's Dulst profile from the match and press Spectate: the player is asked to allow it.</p>
+  </section>
+
   <section id="v-view" hidden></section>
 
   <section id="v-public" hidden>
@@ -409,16 +416,17 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=22"></script>
-<script src="deck.js?v=22"></script>
-<script src="report.js?v=22"></script>
-<script src="packs.js?v=22"></script>
-<script src="analysis.js?v=22"></script>
-<script src="public.js?v=22"></script>
-<script src="changelog.js?v=22"></script>
-<script src="cardle.js?v=22"></script>
-<script src="give.js?v=22"></script>
-<script src="help.js?v=22"></script>
+<script src="app.js?v=24"></script>
+<script src="deck.js?v=24"></script>
+<script src="report.js?v=24"></script>
+<script src="packs.js?v=24"></script>
+<script src="analysis.js?v=24"></script>
+<script src="public.js?v=24"></script>
+<script src="changelog.js?v=24"></script>
+<script src="cardle.js?v=24"></script>
+<script src="give.js?v=24"></script>
+<script src="tour.js?v=24"></script>
+<script src="help.js?v=24"></script>
 <script>boot()</script>
 </body>
 </html>

@@ -75,13 +75,13 @@ async function givePrizes(gid, topic, list) {       // runs on dulst.com as the 
     alert(`Given: ${ok.length}${bad.length ? `\nNot given (Dulst said no, or the card count didn't go up): ${bad.map(x => x[0]).join(', ')}. Are you signed in as the game owner?` : ''}`);
   } catch (e) {alert('That did not work: ' + e.message)}
 }
-function prizeDialog(g) {
+function prizeDialog(g, topic = GIVES.topic) {
   const list = g.w.filter(([n, c]) => GNAME.test(n) && /^\d{4,20}$/.test(c) && !g.given.includes(n)).map(([n, c]) => [n, c, BY[c]?.n || c]);
-  const a = 'javascript:' + encodeURIComponent(`void (${givePrizes})(${JSON.stringify(g.id)}, ${JSON.stringify(GIVES.topic)}, ${JSON.stringify(list)})`);
+  const a = 'javascript:' + encodeURIComponent(`void (${givePrizes})(${JSON.stringify(g.id)}, ${JSON.stringify(topic)}, ${JSON.stringify(list)})`);
   dialog(`<h2>Give prizes: ${esc(g.title)}</h2><p class="mute small">For the game owner. Only Dulst admins can give cards, so this does nothing for anyone else.</p>
     <ul class="gvw" style="margin-top:10px">${list.map(([n, , t]) => `<li><b>${esc(n)}</b> gets ${esc(t)}</li>`).join('')}</ul>
     <p style="margin-top:14px">1. Drag this button to your bookmarks bar.</p><div class="bar" style="margin-top:6px"><a class="btn pri" id="gpb" draggable="true" href="${esc(a)}">Give ${esc(g.id)} prizes</a></div>
-    <p style="margin-top:14px">2. On dulst.com, signed in as the owner, click it. It asks before giving, checks each card arrived, and notes what it gave on the giveaways topic so nothing is given twice.</p>
+    <p style="margin-top:14px">2. On dulst.com, signed in as the owner, click it. It asks before giving, checks each card arrived, and notes what it gave on the topic so nothing is given twice.</p>
     <div class="bar"><button data-close>Done</button></div>`);
   $('gpb').onclick = e => {e.preventDefault(); toast('Drag it to your bookmarks bar, then click it on Dulst')};
 }
