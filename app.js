@@ -6,16 +6,18 @@ const COLORS = ['#ff7f7f', '#ffbf7f', '#ffdf80', '#bfff7f', '#7fe0a0', '#7fd4ff'
 const DEF = [['S', 0], ['A', 1], ['B', 2], ['C', 3], ['D', 5], ['F', 9]];
 let practice = false;       // true during a tour: nothing the player does is saved
 const ls = {get(k, d) {try {return JSON.parse(localStorage.getItem('rcgtl.' + k)) ?? d} catch {return d}}, set(k, v) {if (practice && ['lists', 'cur', 'decks', 'deck'].includes(k)) return true; try {localStorage.setItem('rcgtl.' + k, JSON.stringify(v)); return true} catch {return false}}};
-let PICKS = {}, META = null, CHANGES = [], TIERS = [], GIVES = {list: []}, CUPS = {list: []}, BUILT = '', BY = {}, SHORT = {}, CARDS = [], KW = {}, KWRE, ROWS = [], TPL = [];
+let PICKS = {}, META = null, CHANGES = [], TIERS = [], GIVES = {list: []}, CUPS = {list: []}, BUILT = '', BY = {}, SHORT = {}, CARDS = [], EXTRAS = [], KW = {}, KWRE, ROWS = [], TPL = [];
 let L = null, lists = {}, hist = [], sel = new Set(), hov = null, drag = null, justDragged = 0;
 let view = {sort: 'cost', dir: 1, names: true, size: 92, ...ls.get('view', {})};
 const flt = {q: '', t: '', c: '', m: ''};
 
-const toast = m => {const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200)};
+const toast = m => {const t = $('toast'); (dlg.open ? dlg : document.body).append(t);       // inside an open dialog, or the backdrop hides it
+  t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200)};
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // ---------- cards ----------
 const art = c => {
+  if (c?.img) return `<div class="art" style="background-image:url('${esc(c.img)}');background-size:cover;background-position:center"></div>`;
   if (!c?.s) return `<div class="art">${esc(c?.n)}</div>`;
   const [s, j] = c.s, r = ROWS[s];
   return `<div class="art" style="background-image:url(cards${s}.webp);background-size:1000% ${r * 100}%;background-position:${j % 10 / 9 * 100}% ${r > 1 ? Math.floor(j / 10) / (r - 1) * 100 : 0}%"></div>`;
@@ -38,6 +40,7 @@ function words(c) {       // keywords the card has, then keywords its text menti
 const textOf = c => [c.n, c.x, ...(c.cl || []), ...(c.p || []).map(withVal)].join(' ').toLowerCase();       // what search looks through
 const withVal = ([k, v]) => KW[k]?.[0] + (v !== '1' ? ' ' + v : '');
 function bigArt(c) {       // sharp sheet on top, small sheet underneath while it loads
+  if (c.img) return `<div class="big" style="background-image:url('${esc(c.img)}');background-size:cover;background-position:center"></div>`;
   if (!c.s) return '';
   const [s, j] = c.s, g = s * 100 + j, b = Math.floor(g / 20), q = g % 20, r = ROWS[s];
   return `<div class="big" style="background-image:url(big${b}.webp),url(cards${s}.webp);background-size:500% 400%,1000% ${r * 100}%;background-position:${q % 5 * 25}% ${Math.floor(q / 5) / 3 * 100}%,${j % 10 / 9 * 100}% ${r > 1 ? Math.floor(j / 10) / (r - 1) * 100 : 0}%"></div>`;
@@ -398,7 +401,7 @@ async function load() {
   const d = await fetch('cards.json', {cache: 'no-cache'}).then(r => {if (!r.ok) throw Error('HTTP ' + r.status); return r.json()});
   const side = (f, d) => fetch(f, {cache: 'no-cache'}).then(r => r.ok ? r.json() : d).catch(() => d);
   [PICKS, META, CHANGES, PACKS, TIERS, GIVES, CUPS] = await Promise.all([side('picks.json', {}), side('meta.json', null), side('changes.json', []), side('packs.json', {packs: [], decks: []}), side('tiers.json', []), side('giveaways.json', {list: []}), side('tournaments.json', {list: []})]);
-  BUILT = d.built; ROWS = d.rows; for (const c of d.cards) {BY[c.i] = c; SHORT[short(c.i)] = c.i}
+  BUILT = d.built; ROWS = d.rows; for (const c of d.cards) {BY[c.i] = c; SHORT[short(c.i)] = c.i} EXTRAS = d.extras || []; for (const c of EXTRAS) BY[c.i] = c;
   CARDS = d.cards.filter(c => !c.hid && c.s); KW = d.kw; fillPacks();
   const no = new Set(['source', 'reqsource', 'power', 'class', 'type', 'title', 'cost', 'health', 'atk', 'rarity', 'count', 'counter', 'name']), names = Object.entries(KW).filter(([k, v]) => v[1] && !no.has(k.toLowerCase())).map(x => x[1][0].replace(/[^\w -]/g, '')).sort((a, b) => b.length - a.length);
   KWRE = new RegExp('\\b(' + names.join('|') + ')\\b', 'g');

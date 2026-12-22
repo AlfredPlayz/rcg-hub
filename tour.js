@@ -110,8 +110,8 @@ function signDialog(t) {
 }
 
 function hostTour() {       // makes the tournament's file. Only the repo owner can save it; anyone else's goes to them as a request
-  const by = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
-  const row = () => `<div class="bar tzp" style="margin-top:6px"><select aria-label="Prize type"><option value="i">Card</option><option value="x">Other</option></select><input type="text" list="tocards" maxlength="80" placeholder="Card name" aria-label="Prize" style="flex:1"><button class="tzx" aria-label="Remove prize" title="Remove">×</button></div>`;
+  const by = prizeBy(), banBy = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
+  const row = () => `<div class="bar tzp" style="margin-top:6px"><select aria-label="Prize type"><option value="i">Card or collectible</option><option value="x">Other</option></select><input type="text" list="tocards" maxlength="80" placeholder="Card or collectible name" aria-label="Prize" style="flex:1"><button class="tzx" aria-label="Remove prize" title="Remove">×</button></div>`;
   const place = p => `<div class="tzpl" data-place="${p}"><div class="bar"><b style="width:70px">${placeName(p)}</b><button data-addp>Add a prize</button></div><div class="tzrows">${p === 1 ? row() : ''}</div></div>`;
   dialog(`<h2>Host a tournament</h2><datalist id="tocards">${prizeOpts()}</datalist>
     <label class="fld">Title<input type="text" id="tot" maxlength="60" placeholder="RCG Winter Cup"></label>
@@ -119,14 +119,14 @@ function hostTour() {       // makes the tournament's file. Only the repo owner 
     <label class="fld">Signups close<input type="datetime-local" id="toe" style="width:100%;margin-top:4px"></label>
     <label class="fld">Most cards two decks may share<input type="number" id="too" min="0" max="41" value="10" style="width:90px;margin-top:4px"></label>
     <label class="fld">Banned cards (optional, separate with commas)<input type="text" id="tob" list="tocards" placeholder="Potato, Outplay"></label>
-    <div class="fld">Prizes <span class="mute small">Add as many as you like to each place, or none at all. Cards (Exclusives are at the top of the list) are given with the Give prizes button. "Other" is anything you hand out yourself, like coins or a role.</span><div id="tozp">${[1, 2, 3, 4].map(place).join('')}</div></div>
+    <div class="fld">Prizes <span class="mute small">Add as many as you like to each place, or none at all. Cards and collectibles (collectibles and Exclusives are at the top of the list) are given with the Give prizes button. "Other" is anything you hand out yourself, like coins or a role.</span><div id="tozp">${[1, 2, 3, 4].map(place).join('')}</div></div>
     <div class="bar"><button class="pri" id="togo">Create on GitHub</button><button data-close>Cancel</button></div>
     <p class="mute small" style="margin-top:10px">This opens GitHub with the tournament filled in. Press Commit there. Only you can save it; anyone else's reaches you as a request to approve. With 8 players or fewer it's single elimination; with more, Swiss rounds then a top 4 or top 8.</p>`);
   $('tozp').onclick = e => {e.target.closest('.tzx')?.parentElement.remove(); if (e.target.closest('[data-addp]')) e.target.closest('.tzpl').querySelector('.tzrows').insertAdjacentHTML('beforeend', row())};
-  $('tozp').onchange = e => {const r = e.target.closest('.tzp'), [k, i] = r.children; if (e.target === k) {i.placeholder = k.value === 'i' ? 'Card name' : '500 coins'; k.value === 'i' ? i.setAttribute('list', 'tocards') : i.removeAttribute('list')}};
+  $('tozp').onchange = e => {const r = e.target.closest('.tzp'), [k, i] = r.children; if (e.target === k) {i.placeholder = k.value === 'i' ? 'Card or collectible name' : '500 coins'; k.value === 'i' ? i.setAttribute('list', 'tocards') : i.removeAttribute('list')}};
   $('togo').onclick = () => {
     const title = $('tot').value.trim(), end = new Date($('toe').value), ban = [], prizes = [];
-    for (const n of $('tob').value.split(',').map(x => x.trim()).filter(Boolean)) {const c = by.get(n.toLowerCase()); if (!c) return toast(`No card called "${n}"`); ban.push(c.i)}
+    for (const n of $('tob').value.split(',').map(x => x.trim()).filter(Boolean)) {const c = banBy.get(n.toLowerCase()); if (!c) return toast(`No card called "${n}"`); ban.push(c.i)}
     for (const r of dlg.querySelectorAll('.tzp')) {
       const [k, i] = r.children, p = {value: r.closest('.tzpl').dataset.place}, v = i.value.trim(); if (!v) continue;
       if (k.value === 'x') {prizes.push({p: +p.value, x: v}); continue}

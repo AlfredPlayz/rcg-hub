@@ -2,7 +2,8 @@
 // tools/giveaways.py collects them every 15 minutes, draws the winners and writes giveaways.json
 const GID = /^[a-z0-9-]{1,30}$/, GNAME = /^[\w.-]{1,40}$/;
 const gOpen = g => Date.now() < Date.parse(g.ends), gStarted = g => !g.starts || Date.now() >= Date.parse(g.starts);
-const prizeOpts = () => [...CARDS].sort((a, b) => !!a.r - !!b.r).map(c => `<option value="${esc(c.n)}">${c.r ? '' : 'Exclusive'}</option>`).join('');       // every card, Exclusives first
+const prizeOpts = () => [...EXTRAS, ...[...CARDS].sort((a, b) => !!a.r - !!b.r)].map(c => `<option value="${esc(c.n)}">${c.t === 'c' ? 'Collectible' : c.r ? '' : 'Exclusive'}</option>`).join('');       // collectibles, then every card with Exclusives first
+const prizeBy = () => new Map([...CARDS, ...EXTRAS].map(c => [c.n.toLowerCase(), c]));       // a card name clash goes to the collectible
 const left = ms => {const m = Math.max(0, Math.floor(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m % 60}m`};
 const topicUrl = () => `https://dulst.com/randomcg/forums/topic/${GIVES.topic}/giveaways`;
 const prizeIcons = g => g.prizes.filter(p => BY[p.i]).map(p => `<button class="gc" data-rel="${p.i}" title="${esc(BY[p.i].n)}" aria-label="${p.w} ${esc(BY[p.i].n)}">${art(BY[p.i])}${p.w > 1 ? `<i>${p.w}x</i>` : ''}</button>`).join('');
@@ -90,8 +91,8 @@ function prizeDialog(g, topic = GIVES.topic) {
 }
 
 function hostDialog() {       // makes the giveaway's file. Only the repo owner can save it; anyone else's goes to them as a request
-  const opts = prizeOpts(), by = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
-  const row = () => `<div class="bar gvp" style="margin-top:6px"><input type="text" list="gvcards" placeholder="Card name" aria-label="Prize card" style="flex:1"><input type="number" min="1" max="100" value="1" aria-label="Winners" style="width:70px"><span class="mute small">winners</span></div>`;
+  const opts = prizeOpts(), by = prizeBy();
+  const row = () => `<div class="bar gvp" style="margin-top:6px"><input type="text" list="gvcards" placeholder="Card or collectible name" aria-label="Prize card" style="flex:1"><input type="number" min="1" max="100" value="1" aria-label="Winners" style="width:70px"><span class="mute small">winners</span></div>`;
   dialog(`<h2>Host a giveaway</h2><datalist id="gvcards">${opts}</datalist>
     <label class="fld">Title<input type="text" id="gvt" maxlength="60" placeholder="Christmas Giveaway"></label>
     <label class="fld">Short note (optional)<input type="text" id="gvn" maxlength="200"></label>
