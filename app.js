@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const TYPE = {h: 'Champion', b: 'Battle Soul', u: 'Unit', s: 'Spell', e: 'Equip'};
+const TYPE = {h: 'Champion', b: 'Battle Soul', u: 'Unit', s: 'Spell', e: 'Equip', c: 'Collectible'};
 const PLURAL = {h: 'Champions', b: 'Battle Souls', u: 'Units', s: 'Spells', e: 'Equips'};
 const COLORS = ['#ff7f7f', '#ffbf7f', '#ffdf80', '#bfff7f', '#7fe0a0', '#7fd4ff', '#9fa8ff', '#e09fff', '#ff9fd0', '#c9ccd8'];
 const DEF = [['S', 0], ['A', 1], ['B', 2], ['C', 3], ['D', 5], ['F', 9]];

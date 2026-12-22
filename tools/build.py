@@ -229,7 +229,7 @@ if log or not os.path.exists('changes.json'): write('changes.json', (log + read(
 gl = {k: [label(k), v['help']] for k, v in help_.items() if v.get('help')}
 for k in KEYS: gl.setdefault(k, [label(k), ''])
 rows = [(max(s for s in slots if s // 100 == n) % 100) // 10 + 1 for n in range(max(slots) // 100 + 1)]     # picture rows in each cards*.webp
-extras = [{'i': str(c['nid']), 'n': c['title'].strip(), 't': 'c', 'r': num(c.get('rarity')), 'img': c['imageGenerated']}       # collectibles: only for prizes, kept out of decks and tier lists
+extras = [{'i': str(c['nid']), 'n': c['title'].strip(), 't': 'c', 'r': num(c.get('rarity')), 'cl': [x for x in (c.get('class') or []) if x], 'x': text(c), 'img': c['imageGenerated']}       # collectibles: only for prizes, kept out of decks and tier lists
           for c in everything if c.get('type') == 'collectible' and str(c.get('imageGenerated', '')).startswith('https://')]
 new = {'built': today, 'rows': rows, 'kw': gl, 'cards': keep, 'extras': extras}
 if any(old.get(k) != new[k] for k in ('rows', 'kw', 'cards', 'extras')): write('cards.json', new)

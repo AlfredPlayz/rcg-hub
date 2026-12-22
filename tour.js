@@ -26,13 +26,18 @@ const playUrl = (t, m) => `https://dulst.com/randomcg/play/tournament/${encodeUR
 const placeName = p => ['1st', '2nd', '3rd-4th', '5th-8th'][p - 1] || p + 'th';
 const roundName = r => r[0] === 's' ? 'Swiss ' + r.slice(1) : r[0] === 't' ? 'Top cut ' + r.slice(1) : 'Round ' + r.slice(1);
 const prizeKey = (t, p) => p.i || 'x' + t.prizes.indexOf(p);
-const prizeBox = p => p.i && BY[p.i] ? `<button class="pz" data-rel="${p.i}" style="--rc:${rar(BY[p.i])[2]}">${art(BY[p.i])}<span>${esc(BY[p.i].n)}</span></button>` : `<span class="pz pzx">${esc(p.x || BY[p.i]?.n || 'Prize')}</span>`;
+const prizeCard = p => {const c = BY[p.i]; return c ? `<button class="pz" data-rel="${c.i}" data-hov="${c.i}" style="--rc:${rar(c)[2]}" aria-label="${esc(c.n)}, ${rar(c)[1]}"><span class="pza r${RAR.indexOf(rar(c))}">${art(c)}</span><span class="pzn">${esc(c.n)}</span><small>${c.t === 'c' ? 'Collectible' : rar(c)[1]}</small></button>` : ''};
+const prizeChip = p => `<span class="pzc">${esc(p.x || 'Prize')}</span>`;
 
-function podium(t) {       // the prizes, laid out 2nd · 1st · 3rd, with the winners once it's over
+function podium(t) {       // the prizes on podium steps, 2nd · 1st · 3rd (then 5th-8th), with the winners once it's over
   const at = p => t.prizes.filter(x => +x.p === p), places = [2, 1, 3, 4].filter(p => at(p).length || p < 4 && t.places?.[p - 1]);
   if (!places.length) return '';
-  return `<div class="pod">${places.map(p => `<div class="podc m${p}"><span class="medal">${placeName(p)}</span><div class="pzs">${at(p).map(prizeBox).join('') || '<span class="mute small">No prize</span>'}</div>
-    ${t.places?.[p - 1]?.length ? `<b class="podw">${t.places[p - 1].map(n => esc(n) + (at(p).length && at(p).every(x => t.given.includes(n + ':' + prizeKey(t, x))) ? ' <span class="gvok" title="Prize given">✓</span>' : '')).join('<br>')}</b>` : ''}</div>`).join('')}</div>`;
+  return `<div class="pod">${places.map(p => {
+    const cards = at(p).filter(x => x.i && BY[x.i]), other = at(p).filter(x => !(x.i && BY[x.i])), won = t.places?.[p - 1] || [];
+    return `<div class="podc m${p}"><div class="pzs">${cards.map(prizeCard).join('')}</div>${other.length ? `<div class="pzo">${other.map(prizeChip).join('')}</div>` : ''}${!at(p).length ? '<span class="mute small">No prize</span>' : ''}
+      ${won.length ? `<b class="podw">${won.map(n => esc(n) + (at(p).length && at(p).every(x => t.given.includes(n + ':' + prizeKey(t, x))) ? ' <span class="gvok" title="Prize given">✓</span>' : '')).join('<br>')}</b>` : ''}
+      <div class="step"><b>${p < 4 ? p : '5+'}</b><span>${placeName(p)}</span></div></div>`;
+  }).join('')}</div>`;
 }
 
 function matchBox(t, m, me) {
