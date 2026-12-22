@@ -2,6 +2,7 @@
 // tools/giveaways.py collects them every 15 minutes, draws the winners and writes giveaways.json
 const GID = /^[a-z0-9-]{1,30}$/, GNAME = /^[\w.-]{1,40}$/;
 const gOpen = g => Date.now() < Date.parse(g.ends), gStarted = g => !g.starts || Date.now() >= Date.parse(g.starts);
+const prizeOpts = () => [...CARDS].sort((a, b) => !!a.r - !!b.r).map(c => `<option value="${esc(c.n)}">${c.r ? '' : 'Exclusive'}</option>`).join('');       // every card, Exclusives first
 const left = ms => {const m = Math.max(0, Math.floor(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m % 60}m`};
 const topicUrl = () => `https://dulst.com/randomcg/forums/topic/${GIVES.topic}/giveaways`;
 const prizeIcons = g => g.prizes.filter(p => BY[p.i]).map(p => `<button class="gc" data-rel="${p.i}" title="${esc(BY[p.i].n)}" aria-label="${p.w} ${esc(BY[p.i].n)}">${art(BY[p.i])}${p.w > 1 ? `<i>${p.w}x</i>` : ''}</button>`).join('');
@@ -61,13 +62,14 @@ async function givePrizes(gid, topic, list) {       // runs on dulst.com as the 
     const done = new Set(), seen = new Set();       // already given, from this account's notes on the topic, so a second click gives nothing twice
     for (let p = 1; p < 200; p++) {
       const c = (await api('comments/page', {r: topic, page: p})).filter(x => !seen.has(x.nid)); if (!c.length) break;
-      for (const x of c) {seen.add(x.nid); if (x.user === me) for (const m of String(x.fieldBody).matchAll(/rcg-given:([a-z0-9-]+):([\w.-]+):(\d+)/g)) if (m[1] === gid) done.add(m[2] + ':' + m[3])}
+      for (const x of c) {seen.add(x.nid); if (x.user === me) for (const m of String(x.fieldBody).matchAll(/rcg-given:([a-z0-9-]+):([\w.-]+):(\d+|x\d+)/g)) if (m[1] === gid) done.add(m[2] + ':' + m[3])}
     }
     const todo = list.filter(([n, c]) => !done.has(n + ':' + c));
     if (!todo.length) return alert('Every prize for this giveaway is already given');
     if (!confirm(`Give these as ${me}?\n\n${todo.map(([n, c, t]) => `• ${t} to ${n}`).join('\n')}`)) return;
     const ok = [], bad = [];
     for (const [n, c, t] of todo) {
+      if (c[0] === 'x') {(confirm(`${t} is given by hand. Have you already given it to ${n}? OK marks it given.`) ? ok : bad).push([n, c, t]); continue}
       const was = await count(n, c), r = await new Promise(res => {ty.get('dulst/52013748/giveCard/' + c + '/' + encodeURIComponent(n), res); setTimeout(() => res({}), 15000)});
       (r.status === 'success' && await count(n, c) > was ? ok : bad).push([n, c, t]);
     }
@@ -75,19 +77,20 @@ async function givePrizes(gid, topic, list) {       // runs on dulst.com as the 
     alert(`Given: ${ok.length}${bad.length ? `\nNot given (Dulst said no, or the card count didn't go up): ${bad.map(x => x[0]).join(', ')}. Are you signed in as the game owner?` : ''}`);
   } catch (e) {alert('That did not work: ' + e.message)}
 }
+const prizeName = (g, c) => c[0] === 'x' ? g.prizes?.[+c.slice(1)]?.x || 'Prize' : BY[c]?.n || c;
 function prizeDialog(g, topic = GIVES.topic) {
-  const list = g.w.filter(([n, c]) => GNAME.test(n) && /^\d{4,20}$/.test(c) && !g.given.includes(n)).map(([n, c]) => [n, c, BY[c]?.n || c]);
+  const list = g.w.filter(([n, c]) => GNAME.test(n) && /^(\d{4,20}|x\d{1,2})$/.test(c) && !g.given.includes(n) && !g.given.includes(n + ':' + c)).map(([n, c]) => [n, c, prizeName(g, c)]);
   const a = 'javascript:' + encodeURIComponent(`void (${givePrizes})(${JSON.stringify(g.id)}, ${JSON.stringify(topic)}, ${JSON.stringify(list)})`);
   dialog(`<h2>Give prizes: ${esc(g.title)}</h2><p class="mute small">For the game owner. Only Dulst admins can give cards, so this does nothing for anyone else.</p>
     <ul class="gvw" style="margin-top:10px">${list.map(([n, , t]) => `<li><b>${esc(n)}</b> gets ${esc(t)}</li>`).join('')}</ul>
     <p style="margin-top:14px">1. Drag this button to your bookmarks bar.</p><div class="bar" style="margin-top:6px"><a class="btn pri" id="gpb" draggable="true" href="${esc(a)}">Give ${esc(g.id)} prizes</a></div>
-    <p style="margin-top:14px">2. On dulst.com, signed in as the owner, click it. It asks before giving, checks each card arrived, and notes what it gave on the topic so nothing is given twice.</p>
+    <p style="margin-top:14px">2. On dulst.com, signed in as the owner, click it. It asks before giving, checks each card arrived, asks you to confirm prizes you give by hand, and notes what it gave on the topic so nothing is given twice.</p>
     <div class="bar"><button data-close>Done</button></div>`);
   $('gpb').onclick = e => {e.preventDefault(); toast('Drag it to your bookmarks bar, then click it on Dulst')};
 }
 
 function hostDialog() {       // makes the giveaway's file. Only the repo owner can save it; anyone else's goes to them as a request
-  const opts = CARDS.filter(c => !isVariant(c)).map(c => `<option value="${esc(c.n)}">`).join(''), by = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
+  const opts = prizeOpts(), by = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
   const row = () => `<div class="bar gvp" style="margin-top:6px"><input type="text" list="gvcards" placeholder="Card name" aria-label="Prize card" style="flex:1"><input type="number" min="1" max="100" value="1" aria-label="Winners" style="width:70px"><span class="mute small">winners</span></div>`;
   dialog(`<h2>Host a giveaway</h2><datalist id="gvcards">${opts}</datalist>
     <label class="fld">Title<input type="text" id="gvt" maxlength="60" placeholder="Christmas Giveaway"></label>

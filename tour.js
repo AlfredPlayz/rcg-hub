@@ -24,25 +24,47 @@ const copyCode = (s, what) => navigator.clipboard.writeText(s).then(() => toast(
 const champIcon = i => BY[i] ? `<button class="gc" data-rel="${i}" title="${esc(BY[i].n)}" aria-label="${esc(BY[i].n)}">${art(BY[i])}</button>` : '';
 const playUrl = (t, m) => `https://dulst.com/randomcg/play/tournament/${encodeURIComponent(t.id + '-' + m.id)}`;       // both players open the same named match
 const placeName = p => ['1st', '2nd', '3rd-4th', '5th-8th'][p - 1] || p + 'th';
+const roundName = r => r[0] === 's' ? 'Swiss ' + r.slice(1) : r[0] === 't' ? 'Top cut ' + r.slice(1) : 'Round ' + r.slice(1);
+const prizeKey = (t, p) => p.i || 'x' + t.prizes.indexOf(p);
+const prizeBox = p => p.i && BY[p.i] ? `<button class="pz" data-rel="${p.i}" style="--rc:${rar(BY[p.i])[2]}">${art(BY[p.i])}<span>${esc(BY[p.i].n)}</span></button>` : `<span class="pz pzx">${esc(p.x || BY[p.i]?.n || 'Prize')}</span>`;
+
+function podium(t) {       // the prizes, laid out 2nd · 1st · 3rd, with the winners once it's over
+  const at = p => t.prizes.filter(x => +x.p === p), places = [2, 1, 3].filter(p => at(p).length || t.places?.[p - 1]);
+  if (!places.length) return '';
+  return `<div class="pod">${places.map(p => `<div class="podc m${p}"><span class="medal">${placeName(p)}</span><div class="pzs">${at(p).map(prizeBox).join('') || '<span class="mute small">No prize</span>'}</div>
+    ${t.places?.[p - 1]?.length ? `<b class="podw">${t.places[p - 1].map(n => esc(n) + (at(p).length && at(p).every(x => t.given.includes(n + ':' + prizeKey(t, x))) ? ' <span class="gvok" title="Prize given">✓</span>' : '')).join('<br>')}</b>` : ''}</div>`).join('')}</div>`;
+}
+
+function matchBox(t, m, me) {
+  const mine = m.p.includes(me), side = n => `<div class="cms${m.w === n ? ' won' : m.w ? ' lost' : ''}"><span>${esc(n)}</span>${m.b?.[n] ? `<small class="mute" title="The opponent deck this player banned">banned ${esc(BY[m.b[n]]?.n || '')}</small>` : ''}${m.w === n ? '<i>W</i>' : ''}</div>`;
+  return `<div class="cmb${mine ? ' me' : ''}${m.w ? '' : ' open'}">${m.p.map(side).join('')}${m.p.length < 2 ? '<div class="cms bye"><span>bye</span></div>' : ''}
+    ${!m.w && m.p.length > 1 ? `<div class="mwatch">${m.p.map(n => `<a target="_blank" rel="noopener" href="https://dulst.com/randomcg/user/${encodeURIComponent(n)}" title="Open ${esc(n)}'s Dulst profile and press Spectate">Watch ${esc(n)}</a>`).join('')}</div>` : ''}</div>`;
+}
 
 function tourView() {
   const me = ls.get('user', ''), L = CUPS.list || [];
-  $('tobody').innerHTML = L.length ? L.map(t => {
+  const champs = L.filter(t => t.places?.[0]?.length).map(t => `<span class="chp"><b>${esc(t.places[0][0])}</b> won ${esc(t.title)}</span>`).join('');
+  $('tobody').innerHTML = (champs ? `<div class="chps"><span class="mute small">Champions</span>${champs}</div>` : '') + (L.length ? L.map(t => {
     const open = Date.now() < Date.parse(t.signupEnds), ps = Object.keys(t.players), mine = t.players[me], ms = t.matches || [];
-    const status = open ? `Signups close in <b data-end="${esc(t.signupEnds)}">${left(Date.parse(t.signupEnds) - Date.now())}</b>` : t.places ? 'Finished' : ms.length ? 'In progress' : 'Signups closed';
-    const rounds = [...new Set(ms.map(m => m.id.split('-')[0]))];
-    const live = ms.find(m => !m.w && m.p.includes(me));
-    return `<div class="tour"><div class="bar"><h3 style="margin-right:auto">${esc(t.title)}</h3><span class="mute small">${status} · ${ps.length} player${ps.length === 1 ? '' : 's'}</span></div>
-      ${t.note ? `<p class="small">${esc(t.note)}</p>` : ''}
-      <p class="small mute">Conquest: bring ${t.decks || 3} decks with different Champions, and win once with each. Any two decks may share at most ${t.overlap ?? 10} cards. Before each match, each player bans one of the other's decks.${t.ban?.length ? ` Banned: ${t.ban.map(i => esc(BY[i]?.n || i)).join(', ')}.` : ''}</p>
-      ${t.prizes?.length ? `<div class="bar" style="gap:6px"><span class="small mute">Prizes</span>${t.prizes.map(p => `<span class="small">${placeName(p.p)}</span>${champIcon(p.i)}`).join('')}</div>` : ''}
-      <div class="bar">${open ? `<button class="pri" data-sign="${esc(t.id)}">${mine ? 'Change my lineup' : 'Sign up'}</button>` : ''}${mine ? '<span class="gvok">You\'re in ✓</span>' : ''}${t.bad?.[me] ? `<span class="bad small">Your signup was refused: ${esc(t.bad[me])}</span>` : ''}${t.w && t.given.length < t.w.length ? `<button data-tgive="${esc(t.id)}">Give prizes</button>` : ''}</div>
-      ${live ? `<div class="tip"><i>!</i><span>Your match <b>${esc(live.id)}</b> against <b>${esc(live.p.find(x => x !== me))}</b>. Ban one of their decks first, then both press Play match. Make the deck you want to use your most recently edited deck on Dulst: the game checks it is one of your registered decks. <span class="bar" style="margin-top:6px"><a class="btn pri" target="_blank" rel="noopener" href="${playUrl(t, live)}">Play match</a>${t.players[live.p.find(x => x !== me)].h.map(h => `<button data-ban="${esc(t.id)}:${esc(live.id)}:${h}">Ban ${esc(BY[h]?.n || h)}</button>`).join('')}<button data-loss="${esc(t.id)}:${esc(live.id)}">I lost</button></span></span></div>` : ''}
-      ${t.places ? `<div class="small mute" style="margin-top:8px">Results</div><ol class="gvw">${t.places.slice(0, 4).map((p, k) => `<li><span class="mute">${placeName(k + 1)}</span> ${p.map(n => `<b>${esc(n)}</b>${(t.w || []).filter(w => w[0] === n).map(w => ` <span class="mute">wins ${esc(BY[w[1]]?.n || w[1])}</span>${t.given.includes(n) ? ' <span class="gvok">Given ✓</span>' : ''}`).join('')}`).join(', ')}</li>`).join('')}</ol>` : ''}
-      ${rounds.map(r => `<div class="small mute" style="margin-top:8px">${r[0] === 's' ? 'Swiss round ' + r.slice(1) : r[0] === 't' ? 'Top cut round ' + r.slice(1) : 'Round ' + r.slice(1)}</div><div class="tms">${ms.filter(m => m.id.split('-')[0] === r).map(m => `<div class="tm">${m.p.map(n => `<span class="${m.w === n ? 'gvok' : m.w ? 'mute' : ''}">${esc(n)}${m.b?.[n] ? ` <span class="mute small">banned ${esc(BY[m.b[n]]?.n || '')}</span>` : ''}</span>`).join(m.p.length > 1 ? '<i>vs</i>' : '<i>bye</i>')}${!m.w && m.p.length > 1 ? `<span class="small">Watch: ${m.p.map(n => `<a target="_blank" rel="noopener" href="https://dulst.com/randomcg/user/${encodeURIComponent(n)}" style="color:var(--acc)">${esc(n)}</a>`).join(' or ')}</span>` : ''}<small class="mute">${esc(m.id)}</small></div>`).join('')}</div>`).join('')}
-      ${ps.length ? `<details style="margin-top:8px"><summary style="cursor:pointer" class="small">Lineups</summary><div class="tms">${ps.map(u => `<div class="tm"><b>${esc(u)}</b><span class="bar" style="gap:4px">${t.players[u].d.map((c, k) => `<a href="#d=${esc(c)}.${pack({n: u + ' deck ' + (k + 1)})}">${champIcon(t.players[u].h[k])}</a>`).join('')}</span>${t.record ? `<small class="mute">${t.record[u] ?? 0} wins</small>` : ''}</div>`).join('')}</div></details>` : ''}
-    </div>`;
-  }).join('') : '<p class="mute" style="margin-top:14px">No tournaments right now. Check back soon!</p>';
+    const state = open ? ['open', 'Signups open'] : t.places ? ['done', 'Finished'] : ms.length ? ['live', 'Live'] : ['wait', 'Starting soon'];
+    const rounds = [...new Set(ms.map(m => m.id.split('-')[0]))], live = ms.find(m => !m.w && m.p.includes(me)), foe = live?.p.find(x => x !== me);
+    const myBan = live?.b?.[me];       // b[name] is the Champion that player banned; the first ban counts
+    const stand = t.record && ps.slice().sort((a, b) => (t.record[b] ?? 0) - (t.record[a] ?? 0));
+    return `<article class="cup ${state[0]}">
+      <div class="cuphd"><div style="min-width:0"><span class="pill">${state[1]}</span><h3>${esc(t.title)}</h3>${t.note ? `<p class="mute">${esc(t.note)}</p>` : ''}</div>
+        <div class="cupst"><div><b>${ps.length}</b><span>player${ps.length === 1 ? '' : 's'}</span></div>${open ? `<div><b data-end="${esc(t.signupEnds)}">${left(Date.parse(t.signupEnds) - Date.now())}</b><span>to sign up</span></div>` : rounds.length ? `<div><b>${esc(roundName(rounds.at(-1)))}</b><span>${t.places ? 'final round' : 'now playing'}</span></div>` : ''}</div></div>
+      ${podium(t)}
+      <div class="cupact">${open ? `<button class="pri cta" data-sign="${esc(t.id)}">${mine ? 'Change my lineup' : 'Sign up'}</button>` : ''}${mine && !t.places ? `<span class="gvok">You're in ✓</span>` : ''}${t.bad?.[me] ? `<span class="bad small">Your signup was refused: ${esc(t.bad[me])}</span>` : ''}${t.w && t.given.length < t.w.length ? `<button data-tgive="${esc(t.id)}">Give prizes</button>` : ''}</div>
+      ${live ? `<div class="yours"><div class="mute small">Your match against <b style="color:var(--ink)">${esc(foe)}</b></div><ol class="steps">
+        <li class="${myBan ? 'did' : ''}"><b>Ban one of their decks</b><span class="bar" style="gap:6px">${t.players[foe].h.map(h => `<button class="${String(myBan) === String(h) ? 'on' : ''}" data-ban="${esc(t.id)}:${esc(live.id)}:${h}" title="Copy the ban code">${champIcon(h) ? art(BY[h]) : ''}${esc(BY[h]?.n || h)}</button>`).join('')}</span><small class="mute">${myBan ? 'Ban placed. Your first ban counts.' : 'Copies a code: post it on the tournaments topic.'}</small></li>
+        <li><b>Play</b><span class="bar"><a class="btn pri" target="_blank" rel="noopener" href="${playUrl(t, live)}">Play match</a></span><small class="mute">Your most recently edited Dulst deck is used, and the game checks it's one of your registered decks.</small></li>
+        <li><b>Report</b><span class="bar"><button data-loss="${esc(t.id)}:${esc(live.id)}">I lost</button></span><small class="mute">Only the loser reports. The winner moves on.</small></li></ol></div>` : ''}
+      ${rounds.length ? `<div class="sec"><div class="mute small">Bracket</div><div class="brk">${rounds.map(r => `<div class="rnd"><div class="rndh">${esc(roundName(r))}</div>${ms.filter(m => m.id.split('-')[0] === r).map(m => matchBox(t, m, me)).join('')}</div>`).join('')}</div></div>` : ''}
+      ${stand ? `<div class="sec"><div class="mute small">Standings</div><ol class="stand">${stand.map(u => `<li class="${u === me ? 'me' : ''}"><span>${esc(u)}</span><b>${t.record[u] ?? 0} W</b></li>`).join('')}</ol></div>` : ''}
+      <details class="sec"><summary>Rules</summary><p class="small">Conquest: bring ${t.decks || 3} decks with different Champions and win once with each. Any two decks may share at most ${t.overlap ?? 10} cards. Before each match, each player bans one of the other's decks. ${ps.length > 8 ? 'Swiss rounds, then a top cut.' : 'Single elimination.'} Tournament games count toward ranked ELO.${t.ban?.length ? ` Banned cards: ${t.ban.map(i => esc(BY[i]?.n || i)).join(', ')}.` : ''}</p></details>
+      ${ps.length ? `<details class="sec"><summary>Lineups (${ps.length})</summary><div class="tms">${ps.map(u => `<div class="tm"><b>${esc(u)}</b><span class="bar" style="gap:4px">${t.players[u].d.map((c, k) => `<a href="#d=${esc(c)}.${pack({n: u + ' deck ' + (k + 1)})}" title="Open this deck">${champIcon(t.players[u].h[k])}</a>`).join('')}</span></div>`).join('')}</div></details>` : ''}
+    </article>`;
+  }).join('') : '<p class="mute" style="margin-top:14px">No tournaments right now. Check back soon!</p>');
   if (/^\d{4,20}$/.test(CUPS.topic || '')) $('totopic').href = tTopic(); else $('totopic').removeAttribute('href');
   clearInterval(tourView.t); tourView.t = setInterval(() => {
     if ($('v-tour').hidden) return clearInterval(tourView.t);
@@ -73,20 +95,30 @@ function signDialog(t) {
 }
 
 function hostTour() {       // makes the tournament's file. Only the repo owner can save it; anyone else's goes to them as a request
-  const opts = CARDS.filter(c => !isVariant(c)).map(c => `<option value="${esc(c.n)}">`).join(''), by = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
-  dialog(`<h2>Host a tournament</h2><datalist id="tocards">${opts}</datalist>
+  const by = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
+  const row = (p = 1) => `<div class="bar tzp" style="margin-top:6px"><select aria-label="Place">${[1, 2, 3, 4].map(k => `<option value="${k}"${k === p ? ' selected' : ''}>${placeName(k)}</option>`).join('')}</select>
+    <select aria-label="Prize type"><option value="i">Card</option><option value="x">Other</option></select><input type="text" list="tocards" maxlength="80" placeholder="Card name" aria-label="Prize" style="flex:1"><button class="tzx" aria-label="Remove prize" title="Remove">×</button></div>`;
+  dialog(`<h2>Host a tournament</h2><datalist id="tocards">${prizeOpts()}</datalist>
     <label class="fld">Title<input type="text" id="tot" maxlength="60" placeholder="RCG Winter Cup"></label>
     <label class="fld">Short note (optional)<input type="text" id="ton" maxlength="200" placeholder="Matches start Saturday 8pm"></label>
     <label class="fld">Signups close<input type="datetime-local" id="toe" style="width:100%;margin-top:4px"></label>
     <label class="fld">Most cards two decks may share<input type="number" id="too" min="0" max="41" value="10" style="width:90px;margin-top:4px"></label>
     <label class="fld">Banned cards (optional, separate with commas)<input type="text" id="tob" list="tocards" placeholder="Potato, Outplay"></label>
-    <div class="fld">Prizes<div class="bar"><span style="width:60px">1st</span><input type="text" list="tocards" data-p="1" style="flex:1"></div><div class="bar"><span style="width:60px">2nd</span><input type="text" list="tocards" data-p="2" style="flex:1"></div><div class="bar"><span style="width:60px">3rd-4th</span><input type="text" list="tocards" data-p="3" style="flex:1"></div></div>
+    <div class="fld">Prizes <span class="mute small">Cards (Exclusives are at the top of the list) are given with the Give prizes button. "Other" is anything you hand out yourself, like coins or a role.</span><div id="tozp">${row(1)}${row(2)}${row(3)}</div><button id="toadd" style="margin-top:6px">Add a prize</button></div>
     <div class="bar"><button class="pri" id="togo">Create on GitHub</button><button data-close>Cancel</button></div>
     <p class="mute small" style="margin-top:10px">This opens GitHub with the tournament filled in. Press Commit there. Only you can save it; anyone else's reaches you as a request to approve. With 8 players or fewer it's single elimination; with more, Swiss rounds then a top 4 or top 8.</p>`);
+  $('toadd').onclick = () => $('tozp').insertAdjacentHTML('beforeend', row(1));
+  $('tozp').onclick = e => e.target.closest('.tzx')?.parentElement.remove();
+  $('tozp').onchange = e => {const r = e.target.closest('.tzp'), [, k, i] = r.children; if (e.target === k) {i.placeholder = k.value === 'i' ? 'Card name' : '500 coins'; k.value === 'i' ? i.setAttribute('list', 'tocards') : i.removeAttribute('list')}};
   $('togo').onclick = () => {
     const title = $('tot').value.trim(), end = new Date($('toe').value), ban = [], prizes = [];
     for (const n of $('tob').value.split(',').map(x => x.trim()).filter(Boolean)) {const c = by.get(n.toLowerCase()); if (!c) return toast(`No card called "${n}"`); ban.push(c.i)}
-    for (const i of dlg.querySelectorAll('[data-p]')) {const n = i.value.trim(), c = by.get(n.toLowerCase()); if (n && !c) return toast(`No card called "${n}"`); if (c) prizes.push({p: +i.dataset.p, i: c.i})}
+    for (const r of dlg.querySelectorAll('.tzp')) {
+      const [p, k, i] = r.children, v = i.value.trim(); if (!v) continue;
+      if (k.value === 'x') {prizes.push({p: +p.value, x: v}); continue}
+      const c = by.get(v.toLowerCase()); if (!c) return toast(`No card called "${v}". Pick "Other" for prizes that aren't cards`); prizes.push({p: +p.value, i: c.i});
+    }
+    if (prizes.length > 20) return toast('20 prizes at most');
     if (!title) return toast('Give it a title'); if (!(end > Date.now())) return toast('Pick a signup close time in the future');
     const id = (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 22) || 'cup') + '-' + Date.now().toString(36).slice(-4);
     const file = {id, title, ...$('ton').value.trim() && {note: $('ton').value.trim()}, signupEnds: end.toISOString(), decks: 3, overlap: Math.max(0, Math.min(41, +$('too').value || 0)), ban, prizes};

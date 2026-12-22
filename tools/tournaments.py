@@ -166,9 +166,10 @@ def build(defs, posts, cards, old, now):
             r['matches'] = matches
             if places:
                 r['places'] = places
-                win = [[n, p['i']] for p in t.get('prizes', []) for n in (places[p['p'] - 1] if p['p'] - 1 < len(places) else []) if n]
-                given = {(n, c) for c in mine if c['user'] == OWNER for _, n, c in re.findall(r'rcg-given:(' + re.escape(tid) + r'):([\w.-]+):(\d+)', str(c.get('fieldBody', '')))}
-                r['w'], r['given'] = win, [n for n, c in win if (n, c) in given]
+                # a prize is a card ('i', given by the Give prizes button) or anything else ('x', given by hand); its key is the card id or 'x<index>'
+                win = [[n, p.get('i') or f'x{k}'] for k, p in enumerate(t.get('prizes', [])) for n in (places[p['p'] - 1] if p['p'] - 1 < len(places) else []) if n]
+                given = {(n, c) for c in mine if c['user'] == OWNER for _, n, c in re.findall(r'rcg-given:(' + re.escape(tid) + r'):([\w.-]+):(\d{4,20}|x\d{1,2})', str(c.get('fieldBody', '')))}
+                r['w'], r['given'] = win, [f'{n}:{c}' for n, c in win if (n, c) in given]
         out.append(r)
     return {'topic': TOPIC, 'owner': OWNER, 'list': sorted(out, key=lambda t: t['signupEnds'], reverse=True)}
 
@@ -190,7 +191,7 @@ def check(cards):
     assert 'banned' in lineup_problem(decks, by, {**t, 'ban': [ok[0]['i']]})
     names = [f'p{k}' for k in range(10)]
     sign = lambda ns: [{'user': n, 'fieldBody': f'rcg-tour:t1:{".".join(decks)}', 'ct': 1} for n in ns]
-    T = [{'id': 't1', 'title': 'T', 'signupEnds': '2026-01-01T00:00:00+00:00', 'decks': 3, 'overlap': 10, 'prizes': [{'p': 1, 'i': '1234'}, {'p': 3, 'i': '5678'}]}]
+    T = [{'id': 't1', 'title': 'T', 'signupEnds': '2026-01-01T00:00:00+00:00', 'decks': 3, 'overlap': 10, 'prizes': [{'p': 1, 'i': '1234'}, {'p': 3, 'i': '5678'}, {'p': 1, 'x': '500 coins'}]}]
     def play(ns, extra=[]):       # everyone reports a loss for the lower name until it ends
         posts = sign(ns) + extra
         for _ in range(20):
@@ -201,7 +202,9 @@ def check(cards):
         raise AssertionError('never finished')
     r = play(names[:5])
     assert r['format'] == 'elimination' and len(r['matches']) == 4 and r['places'][0] == ['p0'], r['places']
-    assert r['w'] == [['p0', '1234']] + [[n, '5678'] for n in r['places'][2]] and r['given'] == []
+    assert r['w'] == [['p0', '1234']] + [[n, '5678'] for n in r['places'][2]] + [['p0', 'x2']] and r['given'] == []
+    note = [{'user': OWNER, 'fieldBody': 'rcg-given:t1:p0:x2 rcg-given:t1:p0:1234', 'ct': 9}, {'user': 'p0', 'fieldBody': 'rcg-given:t1:p0:x2', 'ct': 9}]
+    assert sorted(play(names[:5], note)['given']) == ['p0:1234', 'p0:x2']       # the owner's note counts both prizes, p0's own note doesn't
     assert build(T, sign(names[:5]), cards, {}, 0)['list'][0].get('matches') is None       # nothing before signups close
     fake = [{'user': 'p9', 'fieldBody': 'rcg-loss:t1:r1-1', 'ct': 2}]       # not in that match: ignored
     assert all(m['w'] is None for m in build(T, sign(names[:5]) + fake, cards, {}, 2e12)['list'][0]['matches'])
@@ -215,7 +218,7 @@ def main():
     for f in sorted(glob.glob(os.path.join(ROOT, 'tournaments', '*.json'))):
         t = json.load(open(f))
         assert re.match(r'^[a-z0-9-]{1,30}$', t.get('id', '')) and t['id'] == os.path.basename(f)[:-5], f + ': id must match the file name'
-        assert t.get('title') and ms(t['signupEnds']) and all(re.match(r'^\d{4,20}$', str(p['i'])) and 1 <= int(p['p']) <= 8 for p in t.get('prizes', [])), f
+        assert t.get('title') and ms(t['signupEnds']) and all((re.match(r'^\d{4,20}$', str(p.get('i', ''))) or 0 < len(str(p.get('x', '')).strip()) <= 80) and 1 <= int(p['p']) <= 8 for p in t.get('prizes', [])), f
         defs.append(t)
     cards = json.load(open(os.path.join(ROOT, 'cards.json')))['cards']
     check(cards)

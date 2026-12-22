@@ -162,7 +162,7 @@ body.dragging{cursor:grabbing;user-select:none}
 /* packs */
 .pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:10px}
 .pk{display:flex;flex-direction:column;gap:6px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}.pk:hover{border-color:var(--acc)}.pk>b{font-size:18px;line-height:1.2}
-.pk .mix{margin-top:auto}.gv.done{opacity:.85}.gvart{position:relative;aspect-ratio:300/200;overflow:hidden;border-radius:9px;border:2px solid color-mix(in srgb,var(--rc) 65%,#000)}.gvart .big{position:absolute;inset:0 0 auto;aspect-ratio:300/372}.gvw{list-style:none;padding:0;margin:0;display:grid;gap:3px}.gvok{color:#86efac;font-weight:700}.bad{color:var(--bad)}.tour{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px}.tms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:4px}.tm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel2);border-radius:8px;padding:6px 10px}.tm i{color:var(--mute);font-size:12px}.tm small{margin-left:auto}
+.pk .mix{margin-top:auto}.gv.done{opacity:.85}.gvart{position:relative;aspect-ratio:300/200;overflow:hidden;border-radius:9px;border:2px solid color-mix(in srgb,var(--rc) 65%,#000)}.gvart .big{position:absolute;inset:0 0 auto;aspect-ratio:300/372}.gvw{list-style:none;padding:0;margin:0;display:grid;gap:3px}.gvok{color:#86efac;font-weight:700}.bad{color:var(--bad)}.tms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:4px}.tm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel2);border-radius:8px;padding:6px 10px}.tm i{color:var(--mute);font-size:12px}.tm small{margin-left:auto}
 .pk .fan{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .gb{height:8px;border-radius:9px;background:#0a0d12;overflow:hidden}.gb i{display:block;height:100%;background:var(--acc)}
 #v-pack .t{cursor:pointer}#pkgrid .no .art{opacity:.4}
@@ -291,6 +291,23 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 #toast{position:fixed;bottom:84px;left:50%;translate:-50% 0;background:#0b1016;color:#fff;border:1px solid var(--acc);padding:10px 18px;border-radius:10px;z-index:70;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.cup{background:linear-gradient(180deg,#14202b,var(--panel));border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}.cup.live{border-color:#2f6f86}.cup.done{opacity:.95}
+.cuphd{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.cuphd h3{font-size:24px;margin:6px 0 2px}.cuphd p{margin:0}
+.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--mute)}.open .pill{background:#14532d;color:#86efac}.live .pill{background:#17506a;color:var(--cyan)}.done .pill{background:#3a3220;color:#f5c542}
+.cupst{display:flex;gap:10px}.cupst div{background:var(--panel2);border-radius:10px;padding:8px 14px;text-align:center;min-width:90px}.cupst b{display:block;font-size:20px}.cupst span{font-size:12px;color:var(--mute)}
+.pod{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:18px 0 6px}.podc{flex:1 1 0;max-width:220px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:12px;background:var(--panel2);border-top:3px solid var(--md)}.podc.m1{--md:#f5c542;max-width:260px;padding-bottom:22px;background:linear-gradient(180deg,#3a3220,var(--panel2))}.podc.m2{--md:#c9d3dc}.podc.m3{--md:#d08a4f}
+.medal{font-weight:800;color:var(--md);font-size:14px;letter-spacing:.04em}.podw{text-align:center;font-size:15px}.pzs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pz{display:flex;flex-direction:column;align-items:center;gap:4px;width:88px;padding:0;background:none;border:0;color:var(--ink);font-size:12px;text-align:center;cursor:pointer}.m1 .pz{width:112px}.pz .art{border:2px solid var(--rc)}.pzx{width:auto;cursor:default;font-size:15px;font-weight:700;padding:10px 14px;border-radius:10px;background:#0a0d12;border:1px solid var(--md)}
+.cupact{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}.cta{font-size:17px;padding:10px 26px}
+.yours{margin-top:16px;border:1px solid #2f6f86;background:#0f2430;border-radius:12px;padding:14px}.steps{list-style:none;counter-reset:s;padding:0;margin:10px 0 0;display:grid;gap:12px}.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:4px 10px;align-items:center}.steps li::before{content:counter(s);grid-row:span 3;align-self:start;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#17506a;color:var(--cyan);font-weight:700}.steps li.did::before{content:'✓';background:#14532d;color:#86efac}.steps li>*{grid-column:2}
+.steps button .art{width:22px;display:inline-grid;vertical-align:middle;margin-right:6px}.steps button.on{border-color:#86efac;color:#86efac}
+.sec{margin-top:16px}.sec summary{cursor:pointer;color:var(--mute);font-size:14px}
+.brk{display:flex;gap:14px;overflow-x:auto;padding:6px 0 4px}.rnd{flex:0 0 210px;display:flex;flex-direction:column;justify-content:space-around;gap:10px}.rndh{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.cmb{background:var(--panel2);border-radius:9px;overflow:hidden;border:1px solid transparent}.cmb.me{border-color:var(--acc)}.cms{display:flex;gap:6px;align-items:center;padding:6px 10px;font-size:14px}.cms+.cms{border-top:1px solid var(--line)}.cms span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cms small{margin-left:auto;font-size:11px;white-space:nowrap}.cms i{margin-left:auto;font-style:normal;font-size:12px;font-weight:800;color:#86efac}.cms small+i{margin-left:6px}.cms.won{font-weight:700}.cms.lost{color:var(--mute)}.cms.bye{color:var(--mute);font-style:italic}
+.mwatch{display:flex;gap:10px;padding:5px 10px;border-top:1px solid var(--line);font-size:12px}.mwatch a{color:var(--acc)}
+.stand{list-style:none;padding:0;margin:4px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;counter-reset:r}.stand li{counter-increment:r;display:flex;gap:8px;background:var(--panel2);border-radius:8px;padding:6px 10px;font-size:14px}.stand li::before{content:counter(r);color:var(--mute);width:18px}.stand li b{margin-left:auto}.stand li.me{outline:1px solid var(--acc)}
+.chps{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.chp{font-size:13px;background:#3a3220;color:#f5e3a8;border-radius:99px;padding:4px 12px}.chp b{color:#f5c542}
+.tzp select{width:auto}@media(max-width:560px){.pod{flex-wrap:wrap}.podc{flex-basis:40%}.podc.m1{order:-1;flex-basis:100%}}.tzx{padding:4px 10px}
 </style>
 </head>
 <body>
@@ -393,7 +410,7 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 
   <section id="v-tour" hidden>
     <div class="bar"><h2 style="font-size:32px;margin-right:auto">Tournaments</h2><button id="tohost">Host a tournament</button></div>
-    <p class="mute">Conquest tournaments: sign up with 3 decks, ban one of your opponent's decks each match, and play on Dulst in Tournament mode. Tournament games count toward ranked ELO, and the game checks you're using one of your registered decks.</p>
+    <p class="mute">Bring 3 decks, out-draft your opponent, and play for exclusive prizes. Games count toward ranked ELO.</p>
     <div id="tobody"></div>
     <p class="mute small" style="margin-top:14px">Signups, bans and results are comments on the <a id="totopic" target="_blank" rel="noopener" style="color:var(--acc)">tournaments topic</a> on Dulst, signed by each player's account. A result only counts when the loser reports it, or the game owner sets it. This page updates every 15 minutes, and the bracket order is drawn fairly from who signed up. To watch a match live, open a player's Dulst profile from the match and press Spectate: the player is asked to allow it.</p>
   </section>
@@ -416,17 +433,17 @@ dialog img{display:block;max-width:100%;max-height:58vh;margin:0 auto;border-rad
 <div id="toast" role="status"></div>
 
 <!-- raise ?v= on every script when you change one, so browsers drop their saved copy -->
-<script src="app.js?v=24"></script>
-<script src="deck.js?v=24"></script>
-<script src="report.js?v=24"></script>
-<script src="packs.js?v=24"></script>
-<script src="analysis.js?v=24"></script>
-<script src="public.js?v=24"></script>
-<script src="changelog.js?v=24"></script>
-<script src="cardle.js?v=24"></script>
-<script src="give.js?v=24"></script>
-<script src="tour.js?v=24"></script>
-<script src="help.js?v=24"></script>
+<script src="app.js?v=25"></script>
+<script src="deck.js?v=25"></script>
+<script src="report.js?v=25"></script>
+<script src="packs.js?v=25"></script>
+<script src="analysis.js?v=25"></script>
+<script src="public.js?v=25"></script>
+<script src="changelog.js?v=25"></script>
+<script src="cardle.js?v=25"></script>
+<script src="give.js?v=25"></script>
+<script src="tour.js?v=25"></script>
+<script src="help.js?v=25"></script>
 <script>boot()</script>
 </body>
 </html>
