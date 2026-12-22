@@ -29,7 +29,7 @@ const prizeKey = (t, p) => p.i || 'x' + t.prizes.indexOf(p);
 const prizeBox = p => p.i && BY[p.i] ? `<button class="pz" data-rel="${p.i}" style="--rc:${rar(BY[p.i])[2]}">${art(BY[p.i])}<span>${esc(BY[p.i].n)}</span></button>` : `<span class="pz pzx">${esc(p.x || BY[p.i]?.n || 'Prize')}</span>`;
 
 function podium(t) {       // the prizes, laid out 2nd · 1st · 3rd, with the winners once it's over
-  const at = p => t.prizes.filter(x => +x.p === p), places = [2, 1, 3].filter(p => at(p).length || t.places?.[p - 1]);
+  const at = p => t.prizes.filter(x => +x.p === p), places = [2, 1, 3, 4].filter(p => at(p).length || p < 4 && t.places?.[p - 1]);
   if (!places.length) return '';
   return `<div class="pod">${places.map(p => `<div class="podc m${p}"><span class="medal">${placeName(p)}</span><div class="pzs">${at(p).map(prizeBox).join('') || '<span class="mute small">No prize</span>'}</div>
     ${t.places?.[p - 1]?.length ? `<b class="podw">${t.places[p - 1].map(n => esc(n) + (at(p).length && at(p).every(x => t.given.includes(n + ':' + prizeKey(t, x))) ? ' <span class="gvok" title="Prize given">✓</span>' : '')).join('<br>')}</b>` : ''}</div>`).join('')}</div>`;
@@ -37,7 +37,7 @@ function podium(t) {       // the prizes, laid out 2nd · 1st · 3rd, with the w
 
 function matchBox(t, m, me) {
   const mine = m.p.includes(me), side = n => `<div class="cms${m.w === n ? ' won' : m.w ? ' lost' : ''}"><span>${esc(n)}</span>${m.b?.[n] ? `<small class="mute" title="The opponent deck this player banned">banned ${esc(BY[m.b[n]]?.n || '')}</small>` : ''}${m.w === n ? '<i>W</i>' : ''}</div>`;
-  return `<div class="cmb${mine ? ' me' : ''}${m.w ? '' : ' open'}">${m.p.map(side).join('')}${m.p.length < 2 ? '<div class="cms bye"><span>bye</span></div>' : ''}
+  return `<div class="cmb${mine ? ' me' : ''}${m.w ? '' : ' open'}"${m.p.length > 1 ? ` data-mc="${esc(t.id)}|${esc(m.id)}" role="button" tabindex="0" title="Open match centre"` : ''}>${m.p.map(side).join('')}${m.p.length < 2 ? '<div class="cms bye"><span>bye</span></div>' : ''}
     ${!m.w && m.p.length > 1 ? `<div class="mwatch">${m.p.map(n => `<a target="_blank" rel="noopener" href="https://dulst.com/randomcg/user/${encodeURIComponent(n)}" title="Open ${esc(n)}'s Dulst profile and press Spectate">Watch ${esc(n)}</a>`).join('')}</div>` : ''}</div>`;
 }
 
@@ -70,13 +70,28 @@ function tourView() {
     if ($('v-tour').hidden) return clearInterval(tourView.t);
     for (const b of document.querySelectorAll('#tobody [data-end]')) {const ms = Date.parse(b.dataset.end) - Date.now(); if (ms <= 0) return tourView(); b.textContent = left(ms)}
   }, 3e4);
+  $('tobody').onkeydown = e => {if (e.key === 'Enter' && e.target.matches('[data-mc]')) e.target.click()};
   $('tobody').onclick = e => {
     const s = e.target.closest('[data-sign]'), b = e.target.closest('[data-ban]'), l = e.target.closest('[data-loss]'), g = e.target.closest('[data-tgive]'), find = id => L.find(t => t.id === id);
     if (s) signDialog(find(s.dataset.sign));
     if (b) copyCode('rcg-ban:' + b.dataset.ban, 'Ban code');
     if (l && confirm('Report that you lost this match? Only post it if you really lost.')) copyCode('rcg-loss:' + l.dataset.loss, 'Result code');
     if (g) prizeDialog(find(g.dataset.tgive), CUPS.topic);
+    const mc = !e.target.closest('a') && e.target.closest('[data-mc]'); if (mc) {const [tid, mid] = mc.dataset.mc.split('|'), t = find(tid); matchCentre(t, t.matches.find(m => m.id === mid))}
   };
+}
+
+function matchCentre(t, m) {       // the public view of one match: both lineups, who banned what, and where to watch
+  const foe = n => m.p.find(x => x !== n), side = n => {
+    const P = t.players[n], banned = String(m.b?.[foe(n)] ?? '');       // b[name] is what that player banned
+    return `<div class="mcs${m.w === n ? ' won' : m.w ? ' lost' : ''}"><div class="bar"><h3 style="margin:0">${esc(n)}</h3>${m.w === n ? '<span class="pill">Winner</span>' : ''}</div>
+      <div class="mcd">${P.d.map((c, k) => {const h = P.h[k], out = String(h) === banned; return `<a class="mck${out ? ' out' : ''}" href="#d=${esc(c)}.${pack({n: n + ': ' + (BY[h]?.n || 'deck')})}" title="View this deck">${BY[h] ? art(BY[h]) : ''}<b>${esc(BY[h]?.n || 'Deck ' + (k + 1))}</b>${out ? `<span class="stamp">Banned by ${esc(foe(n))}</span>` : ''}</a>`}).join('')}</div>
+      <small class="mute">${m.b?.[n] ? `Banned ${esc(BY[m.b[n]]?.n || '')}.` : 'Hasn\'t banned yet.'}</small></div>`;
+  };
+  dialog(`<div class="bar"><span class="pill">${m.w ? 'Finished' : 'Live'}</span><span class="mute small">${esc(t.title)} · ${esc(roundName(m.id.split('-')[0]))}</span></div>
+    <h2 style="margin:6px 0 12px">${m.p.map(esc).join(' <span class="mute">vs</span> ')}</h2><div class="mcw">${m.p.map(side).join('')}</div>
+    ${m.w ? '' : `<div class="bar" style="margin-top:12px"><span class="small mute">Watch live:</span>${m.p.map(n => `<a class="btn" target="_blank" rel="noopener" href="https://dulst.com/randomcg/user/${encodeURIComponent(n)}">${esc(n)}'s view</a>`).join('')}</div><p class="mute small">Opens the player's Dulst profile. Press Spectate there, and the player is asked to allow it.</p>`}
+    <p class="mute small">Each deck opens in the deck builder. Bans show up here within 15 minutes of being posted.</p><div class="bar"><button data-close>Close</button></div>`);
 }
 
 function signDialog(t) {
@@ -96,25 +111,24 @@ function signDialog(t) {
 
 function hostTour() {       // makes the tournament's file. Only the repo owner can save it; anyone else's goes to them as a request
   const by = new Map(CARDS.map(c => [c.n.toLowerCase(), c]));
-  const row = (p = 1) => `<div class="bar tzp" style="margin-top:6px"><select aria-label="Place">${[1, 2, 3, 4].map(k => `<option value="${k}"${k === p ? ' selected' : ''}>${placeName(k)}</option>`).join('')}</select>
-    <select aria-label="Prize type"><option value="i">Card</option><option value="x">Other</option></select><input type="text" list="tocards" maxlength="80" placeholder="Card name" aria-label="Prize" style="flex:1"><button class="tzx" aria-label="Remove prize" title="Remove">×</button></div>`;
+  const row = () => `<div class="bar tzp" style="margin-top:6px"><select aria-label="Prize type"><option value="i">Card</option><option value="x">Other</option></select><input type="text" list="tocards" maxlength="80" placeholder="Card name" aria-label="Prize" style="flex:1"><button class="tzx" aria-label="Remove prize" title="Remove">×</button></div>`;
+  const place = p => `<div class="tzpl" data-place="${p}"><div class="bar"><b style="width:70px">${placeName(p)}</b><button data-addp>Add a prize</button></div><div class="tzrows">${p === 1 ? row() : ''}</div></div>`;
   dialog(`<h2>Host a tournament</h2><datalist id="tocards">${prizeOpts()}</datalist>
     <label class="fld">Title<input type="text" id="tot" maxlength="60" placeholder="RCG Winter Cup"></label>
     <label class="fld">Short note (optional)<input type="text" id="ton" maxlength="200" placeholder="Matches start Saturday 8pm"></label>
     <label class="fld">Signups close<input type="datetime-local" id="toe" style="width:100%;margin-top:4px"></label>
     <label class="fld">Most cards two decks may share<input type="number" id="too" min="0" max="41" value="10" style="width:90px;margin-top:4px"></label>
     <label class="fld">Banned cards (optional, separate with commas)<input type="text" id="tob" list="tocards" placeholder="Potato, Outplay"></label>
-    <div class="fld">Prizes <span class="mute small">Cards (Exclusives are at the top of the list) are given with the Give prizes button. "Other" is anything you hand out yourself, like coins or a role.</span><div id="tozp">${row(1)}${row(2)}${row(3)}</div><button id="toadd" style="margin-top:6px">Add a prize</button></div>
+    <div class="fld">Prizes <span class="mute small">Add as many as you like to each place, or none at all. Cards (Exclusives are at the top of the list) are given with the Give prizes button. "Other" is anything you hand out yourself, like coins or a role.</span><div id="tozp">${[1, 2, 3, 4].map(place).join('')}</div></div>
     <div class="bar"><button class="pri" id="togo">Create on GitHub</button><button data-close>Cancel</button></div>
     <p class="mute small" style="margin-top:10px">This opens GitHub with the tournament filled in. Press Commit there. Only you can save it; anyone else's reaches you as a request to approve. With 8 players or fewer it's single elimination; with more, Swiss rounds then a top 4 or top 8.</p>`);
-  $('toadd').onclick = () => $('tozp').insertAdjacentHTML('beforeend', row(1));
-  $('tozp').onclick = e => e.target.closest('.tzx')?.parentElement.remove();
-  $('tozp').onchange = e => {const r = e.target.closest('.tzp'), [, k, i] = r.children; if (e.target === k) {i.placeholder = k.value === 'i' ? 'Card name' : '500 coins'; k.value === 'i' ? i.setAttribute('list', 'tocards') : i.removeAttribute('list')}};
+  $('tozp').onclick = e => {e.target.closest('.tzx')?.parentElement.remove(); if (e.target.closest('[data-addp]')) e.target.closest('.tzpl').querySelector('.tzrows').insertAdjacentHTML('beforeend', row())};
+  $('tozp').onchange = e => {const r = e.target.closest('.tzp'), [k, i] = r.children; if (e.target === k) {i.placeholder = k.value === 'i' ? 'Card name' : '500 coins'; k.value === 'i' ? i.setAttribute('list', 'tocards') : i.removeAttribute('list')}};
   $('togo').onclick = () => {
     const title = $('tot').value.trim(), end = new Date($('toe').value), ban = [], prizes = [];
     for (const n of $('tob').value.split(',').map(x => x.trim()).filter(Boolean)) {const c = by.get(n.toLowerCase()); if (!c) return toast(`No card called "${n}"`); ban.push(c.i)}
     for (const r of dlg.querySelectorAll('.tzp')) {
-      const [p, k, i] = r.children, v = i.value.trim(); if (!v) continue;
+      const [k, i] = r.children, p = {value: r.closest('.tzpl').dataset.place}, v = i.value.trim(); if (!v) continue;
       if (k.value === 'x') {prizes.push({p: +p.value, x: v}); continue}
       const c = by.get(v.toLowerCase()); if (!c) return toast(`No card called "${v}". Pick "Other" for prizes that aren't cards`); prizes.push({p: +p.value, i: c.i});
     }
